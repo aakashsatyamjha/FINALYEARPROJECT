@@ -1,29 +1,36 @@
 """
-Generate Presentation strictly matching the MūlaParse classmate presentation style
-for Group 9 (FoodGuard AI).
+FoodGuard AI - Custom Professional Presentation Generator
+Strictly adhering to Techno Main Salt Lake, Department of Information Technology:
+- Group 9 | Section A | Mentor: Dr Biswajit Ghosh
+- 100% FoodGuard AI Content (Zero NLP/Sanskrit references)
+- Embedded Visual Workflow Diagram on Slide 3 (Technical Approach & Workflow Diagram)
+- 3 Large KPI Stat Boxes + 2 UI Screenshots on Slide 4 (Results)
+- Numbered Problem & Next Steps Cards
+- Professional Related Work & Gap Table + IEEE References
 """
 
 import os
 import pptx
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.text import PP_ALIGN
 from pptx.enum.shapes import MSO_SHAPE
 
 OUTPUT_FILE = "IT_A_Group_9.pptx"
 LOGO_PATH = "tmsl_logo.png"
+WORKFLOW_IMG_PATH = "foodguard_workflow_diagram.png"
 VISUAL1_PATH = "visual1_ocr.png"
 VISUAL2_PATH = "visual2_dashboard.png"
 
-# Color Palette matching the clean modern template
-COLOR_NAVY = RGBColor(16, 44, 87)          # Dark Navy Header
-COLOR_BLUE = RGBColor(0, 112, 192)         # Primary Blue Accent
-COLOR_LIGHT_BG = RGBColor(246, 249, 253)   # Card Light Fill
-COLOR_BORDER = RGBColor(215, 225, 240)     # Card Border Gray
-COLOR_BODY = RGBColor(40, 40, 40)          # Body Charcoal
+# Color Palette
+COLOR_NAVY = RGBColor(16, 44, 87)          # Dark Navy
+COLOR_BLUE = RGBColor(0, 112, 192)         # Primary Blue
+COLOR_LIGHT_BG = RGBColor(246, 249, 253)   # Card Fill
+COLOR_BORDER = RGBColor(215, 225, 240)     # Card Border
+COLOR_BODY = RGBColor(40, 40, 40)          # Body Text
 COLOR_SUBTITLE = RGBColor(90, 105, 130)    # Subtitle Gray
-COLOR_GREEN = RGBColor(16, 149, 93)        # Safe / Best Accent
-COLOR_AMBER = RGBColor(217, 83, 30)        # Warning Accent
+COLOR_GREEN = RGBColor(16, 149, 93)        # Green Accent
+COLOR_AMBER = RGBColor(217, 83, 30)        # Amber Accent
 COLOR_WHITE = RGBColor(255, 255, 255)
 
 def create_base_slide(prs, title_text, slide_number):
@@ -42,7 +49,7 @@ def create_base_slide(prs, title_text, slide_number):
     p.font.bold = True
     p.font.color.rgb = COLOR_NAVY
 
-    # Slide Number top-right (matching example's large slide number)
+    # Slide Number top-right
     num_box = slide.shapes.add_textbox(Inches(11.8), Inches(0.35), Inches(0.8), Inches(0.8))
     ntf = num_box.text_frame
     np = ntf.paragraphs[0]
@@ -100,7 +107,7 @@ def main():
     prs.slide_height = Inches(7.5)
 
     # =========================================================================
-    # SLIDE 1: TITLE PAGE (Matching MūlaParse layout exactly)
+    # SLIDE 1: TITLE PAGE (Exact Match to Reference Style)
     # =========================================================================
     slide1 = prs.slides.add_slide(prs.slide_layouts[6])
     
@@ -132,7 +139,7 @@ def main():
     p_ps.font.color.rgb = COLOR_NAVY
     
     p_ps_val = mtf.add_paragraph()
-    p_ps_val.text = "Automated Chemical Adulterant Screening, Cross-Border Regulatory Asymmetry Detection, and Nutritional Risk Profiling in FMCG Foods"
+    p_ps_val.text = "Automated Chemical Adulterant Screening, Cross-Border Regulatory Asymmetry Detection, and Nutritional Risk Profiling in Commercial FMCG Foods"
     p_ps_val.font.size = Pt(11)
     p_ps_val.font.color.rgb = COLOR_BODY
     p_ps_val.space_after = Pt(12)
@@ -192,7 +199,7 @@ def main():
     bar.line.color.rgb = COLOR_BLUE
 
     # =========================================================================
-    # SLIDE 2: IDEA & PROPOSED SOLUTION (Matching Slide 2 in example)
+    # SLIDE 2: IDEA & PROPOSED SOLUTION (Exact 2-Column Cards from Reference)
     # =========================================================================
     slide2 = create_base_slide(prs, "FoodGuard AI: Idea & Proposed Solution", 2)
 
@@ -212,9 +219,9 @@ def main():
     p_hdr.space_after = Pt(8)
 
     items_left = [
-        ("Explanation:", " A multi-agent AI pipeline. Computer vision pre-filters label photos (CLAHE + Bilateral) and extracts text via PaddleOCR; an NLP/regex engine normalizes Codex INS / E-numbers and cross-audits 4 international regulatory frameworks (FSSAI, FDA, EU, FSANZ) while ML models compute safety risk tiers."),
+        ("Explanation:", " An end-to-end multi-criteria food safety pipeline. Computer vision pre-filters label photos (CLAHE + Bilateral) and extracts text via PaddleOCR; a specialized regex entity parser standardizes Codex INS / E-numbers and cross-audits 4 international regulatory frameworks (FSSAI, FDA, EU, FSANZ) while supervised ML models compute safety risk tiers."),
         ("How it helps:", " Decodes cryptic chemical numbers at retail aisles in < 450ms, flags unpermitted industrial colorants, and resolves cross-border bans (e.g. EU TiO2 E171 ban) for everyday consumers."),
-        ("Innovation:", " Multi-agent supervisor pattern combining deep learning OCR with a 300-record statutory rule-base and automated non-toxic alternative substitution recommendations.")
+        ("Innovation:", " Multi-criteria supervisor pattern combining deep learning OCR with a 300-record statutory rule-base and automated non-toxic alternative substitution recommendations.")
     ]
     for tag, desc in items_left:
         p_item = ps_tf.add_paragraph()
@@ -276,14 +283,12 @@ def main():
     ]
     for idx, (num, ptitle, pdesc) in enumerate(problems):
         card_y = 2.15 + idx * 1.5
-        # Sub-card
         sc = slide2.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.25), Inches(card_y), Inches(5.1), Inches(1.3))
         sc.fill.solid()
         sc.fill.fore_color.rgb = COLOR_WHITE
         sc.line.color.rgb = COLOR_BORDER
         sc.line.width = Pt(1)
 
-        # Number badge circle/square
         nb = slide2.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.45), Inches(card_y + 0.15), Inches(0.38), Inches(0.38))
         nb.fill.solid()
         nb.fill.fore_color.rgb = COLOR_BLUE
@@ -296,7 +301,6 @@ def main():
         nbp.font.size = Pt(12)
         nbp.font.color.rgb = COLOR_WHITE
 
-        # Text inside problem card
         pt_box = slide2.shapes.add_textbox(Inches(7.95), Inches(card_y + 0.12), Inches(4.25), Inches(1.1))
         ptf = pt_box.text_frame
         ptf.word_wrap = True
@@ -315,14 +319,14 @@ def main():
         p2.space_before = Pt(2)
 
     # =========================================================================
-    # SLIDE 3: TECHNICAL APPROACH & WORKFLOW DIAGRAM (Matching Slide 3 in example)
+    # SLIDE 3: TECHNICAL APPROACH & WORKFLOW DIAGRAM (With Embedded Visual Diagram!)
     # =========================================================================
     slide3 = create_base_slide(prs, "Technical Approach & Workflow Diagram", 3)
 
-    # Left Container: Technologies Used & Progress to Date
-    add_card(slide3, 0.8, 1.35, 3.6, 5.35)
+    # Left Container: Technologies Used & Progress to Date (Width 4.4 inches)
+    add_card(slide3, 0.8, 1.35, 4.4, 5.35)
     
-    t_box = slide3.shapes.add_textbox(Inches(0.95), Inches(1.5), Inches(3.3), Inches(5.0))
+    t_box = slide3.shapes.add_textbox(Inches(0.95), Inches(1.5), Inches(4.1), Inches(5.0))
     t_tf = t_box.text_frame
     t_tf.word_wrap = True
     t_tf.margin_left = t_tf.margin_top = t_tf.margin_right = t_tf.margin_bottom = 0
@@ -339,13 +343,13 @@ def main():
         ("Python 3.14", 0.95, 1.88, 0.95),
         ("FastAPI", 2.0, 1.88, 0.8),
         ("OpenCV", 2.9, 1.88, 0.8),
-        ("PaddleOCR", 0.95, 2.25, 1.05),
-        ("Scikit-Learn", 2.1, 2.25, 1.05),
-        ("MongoDB", 0.95, 2.62, 0.9),
-        ("React 19", 1.95, 2.62, 0.85),
-        ("TailwindCSS", 2.9, 2.62, 1.05),
-        ("HTML5-QRCode", 0.95, 2.99, 1.25),
-        ("jsPDF", 2.3, 2.99, 0.75)
+        ("PaddleOCR", 3.8, 1.88, 1.05),
+        ("Scikit-Learn", 0.95, 2.25, 1.05),
+        ("MongoDB", 2.1, 2.25, 0.9),
+        ("React 19", 3.1, 2.25, 0.85),
+        ("TailwindCSS", 0.95, 2.62, 1.05),
+        ("HTML5-QRCode", 2.1, 2.62, 1.25),
+        ("jsPDF", 3.45, 2.62, 0.75)
     ]
     for tag_name, tx, ty, tw in tech_tags:
         tpill = slide3.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(tx), Inches(ty), Inches(tw), Inches(0.28))
@@ -361,14 +365,37 @@ def main():
         tpp.font.bold = True
         tpp.font.color.rgb = COLOR_BLUE
 
+    # Core Methodology Highlights
+    p_meth = t_tf.add_paragraph()
+    p_meth.space_before = Pt(105)
+    p_meth.text = "Core Processing Steps"
+    p_meth.font.bold = True
+    p_meth.font.size = Pt(12)
+    p_meth.font.color.rgb = COLOR_NAVY
+    p_meth.space_after = Pt(2)
+
+    meth_steps = [
+        "1. Ingestion: 1D/2D barcode or camera label photo.",
+        "2. Vision: Grayscale -> Bilateral -> CLAHE contrast.",
+        "3. Extraction: PaddleOCR text angle classifier.",
+        "4. Entity Matching: Regex Codex INS & E-numbers.",
+        "5. ML Risk: Gradient Boosting model (@ 99.86% Acc)."
+    ]
+    for ms in meth_steps:
+        pms = t_tf.add_paragraph()
+        pms.text = "• " + ms
+        pms.font.size = Pt(8.5)
+        pms.font.color.rgb = COLOR_BODY
+        pms.space_after = Pt(1)
+
     # Progress to Date Checklist
     p_ptd = t_tf.add_paragraph()
-    p_ptd.space_before = Pt(135)
+    p_ptd.space_before = Pt(8)
     p_ptd.text = "Progress to date"
     p_ptd.font.bold = True
-    p_ptd.font.size = Pt(13)
+    p_ptd.font.size = Pt(12)
     p_ptd.font.color.rgb = COLOR_NAVY
-    p_ptd.space_after = Pt(4)
+    p_ptd.space_after = Pt(2)
 
     checklists = [
         "✓ FastAPI backend & MongoDB/SQLite active",
@@ -380,71 +407,39 @@ def main():
     for chk in checklists:
         pch = t_tf.add_paragraph()
         pch.text = chk
-        pch.font.size = Pt(9.5)
-        pch.font.color.rgb = COLOR_GREEN if chk.startswith("✓") else COLOR_BODY
-        pch.space_after = Pt(3)
+        pch.font.size = Pt(8.5)
+        pch.font.color.rgb = COLOR_GREEN
+        pch.space_after = Pt(1)
 
-    # Right Container: STAGE 1, 2, 3, 4 (Connected Workflow Stages)
-    stages = [
-        ("STAGE 1 · Ingestion & Barcode", "Decode 1D/2D barcodes (UPC/EAN) via HTML5-QRCode or capture high-DPI label photos from camera/mobile.", "🏷️ Barcode 890... / 📷 Label Photo", COLOR_BLUE),
-        ("STAGE 2 · CV & Text Extraction", "Grayscale -> Bilateral Smoothing -> CLAHE contrast enhancement -> PaddleOCR with angle classification.", "OpenCV CLAHE -> PaddleOCR", COLOR_NAVY),
-        ("STAGE 3 · Normalization & NLP", "Regex isolates ingredient clause: (?:contains|ingredients): (.*); normalizes synonyms: Tartrazine -> INS 102.", "INS 102 / E171 / E924a", COLOR_AMBER),
-        ("STAGE 4 · Parallel Multi-Agent Audit", "Parallel routing to Regulatory Agent (FSSAI/FDA/EU), ML Risk Agent (Gradient Boosting @ 99.86%), and Health Agent.", "Safety Score 0-100 & PDF Audit", COLOR_GREEN)
-    ]
-    for idx, (st_title, st_desc, st_chip, st_col) in enumerate(stages):
-        sy = 1.35 + idx * 1.35
-        # Stage card
-        scard = slide3.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(4.65), Inches(sy), Inches(7.88), Inches(1.22))
-        scard.fill.solid()
-        scard.fill.fore_color.rgb = COLOR_LIGHT_BG
-        scard.line.color.rgb = COLOR_BORDER
-        scard.line.width = Pt(1.5)
+    # Right Container: VISUAL WORKFLOW DIAGRAM (Width 7.1 inches)
+    add_card(slide3, 5.4, 1.35, 7.13, 5.35)
+    
+    # Diagram Header inside card
+    d_box = slide3.shapes.add_textbox(Inches(5.55), Inches(1.45), Inches(6.8), Inches(0.35))
+    d_tf = d_box.text_frame
+    d_p = d_tf.paragraphs[0]
+    d_p.text = "System Architecture & Processing Flowchart"
+    d_p.font.bold = True
+    d_p.font.size = Pt(13)
+    d_p.font.color.rgb = COLOR_NAVY
 
-        # Stage Header
-        stb = slide3.shapes.add_textbox(Inches(4.85), Inches(sy + 0.12), Inches(5.6), Inches(1.0))
-        stf = stb.text_frame
-        stf.word_wrap = True
-        stf.margin_left = stf.margin_top = stf.margin_right = stf.margin_bottom = 0
-        
-        sp1 = stf.paragraphs[0]
-        sp1.text = st_title
-        sp1.font.bold = True
-        sp1.font.size = Pt(11.5)
-        sp1.font.color.rgb = st_col
-        
-        sp2 = stf.add_paragraph()
-        sp2.text = st_desc
-        sp2.font.size = Pt(9.5)
-        sp2.font.color.rgb = COLOR_BODY
-        sp2.space_before = Pt(3)
-
-        # Visual chip on right of stage
-        chip = slide3.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(10.6), Inches(sy + 0.35), Inches(1.75), Inches(0.5))
-        chip.fill.solid()
-        chip.fill.fore_color.rgb = COLOR_WHITE
-        chip.line.color.rgb = st_col
-        chip.line.width = Pt(1.5)
-        ctf = chip.text_frame
-        cp = ctf.paragraphs[0]
-        cp.alignment = PP_ALIGN.CENTER
-        cp.text = st_chip
-        cp.font.size = Pt(8)
-        cp.font.bold = True
-        cp.font.color.rgb = st_col
+    # Embed High-Resolution Workflow Diagram Image
+    if os.path.exists(WORKFLOW_IMG_PATH):
+        slide3.shapes.add_picture(WORKFLOW_IMG_PATH, Inches(5.55), Inches(1.85), Inches(6.83), Inches(4.7))
 
     # =========================================================================
-    # SLIDE 4: RESULTS (Matching Slide 4 in example with 3 Stat Boxes + 2 Visuals)
+    # SLIDE 4: RESULTS (3 KPI Stat Boxes + 2 UI Screenshots)
     # =========================================================================
     slide4 = create_base_slide(prs, "Results", 4)
 
     # Top Narrative Summary
-    top_box = slide4.shapes.add_textbox(Inches(0.8), Inches(1.3), Inches(11.73), Inches(1.4))
+    top_box = slide4.shapes.add_textbox(Inches(0.8), Inches(1.3), Inches(11.73), Inches(1.35))
     top_tf = top_box.text_frame
     top_tf.word_wrap = True
     top_tf.margin_left = top_tf.margin_top = top_tf.margin_right = top_tf.margin_bottom = 0
 
     points_res = [
-        ("Image quality: ", "raw backend scans with OpenCV CLAHE contrast enhancement lifted character recognition to ~94.2% precision on curved, reflective wrappers."),
+        ("Image quality & OCR: ", "OpenCV CLAHE contrast enhancement + Bilateral filtering lifted character recognition to ~94.2% precision on curved, reflective wrappers."),
         ("ML Classification: ", "Gradient Boosting achieved 99.86% Accuracy and 0.9986 F1-Score on 700 unseen test samples, beating Random Forest (99.71%)."),
         ("Zero False Negatives: ", "200 out of 201 toxic/banned high-risk food items were caught, eliminating dangerous consumer misclassifications."),
         ("Inference Latency: ", "end-to-end evaluation runs in < 450 ms (Barcode lookup: 85ms; Image OCR: 380ms; ML inference: 18ms).")
@@ -463,7 +458,7 @@ def main():
         r2.font.color.rgb = COLOR_BODY
         p_pt.space_after = Pt(2)
 
-    # Middle 3 Stat Callout Boxes (Matching example: ~93% OCR, 1:1 line alignment, 20 scans)
+    # Middle 3 Stat Callout Boxes
     kpis = [
         ("99.86%", "ML test accuracy (Gradient Boosting)", COLOR_GREEN),
         ("~94.2%", "OCR precision on real grocery wrappers", COLOR_BLUE),
@@ -471,14 +466,13 @@ def main():
     ]
     for idx, (num_val, lbl, kcol) in enumerate(kpis):
         kx = 0.8 + idx * 4.0
-        # Card
-        kcard = slide4.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(kx), Inches(2.75), Inches(3.73), Inches(1.05))
+        kcard = slide4.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(kx), Inches(2.72), Inches(3.73), Inches(1.05))
         kcard.fill.solid()
         kcard.fill.fore_color.rgb = COLOR_LIGHT_BG
         kcard.line.color.rgb = kcol
         kcard.line.width = Pt(1.5)
 
-        ktb = slide4.shapes.add_textbox(Inches(kx + 0.2), Inches(2.82), Inches(3.33), Inches(0.9))
+        ktb = slide4.shapes.add_textbox(Inches(kx + 0.2), Inches(2.79), Inches(3.33), Inches(0.9))
         ktf = ktb.text_frame
         ktf.word_wrap = True
         ktf.margin_left = ktf.margin_top = ktf.margin_right = ktf.margin_bottom = 0
@@ -494,14 +488,14 @@ def main():
         kp2.font.size = Pt(9)
         kp2.font.color.rgb = COLOR_BODY
 
-    # Bottom 2 Visual Screenshots (Matching Visual 1 and Visual 2 in example)
+    # Bottom 2 Visual Screenshots
     if os.path.exists(VISUAL1_PATH):
-        slide4.shapes.add_picture(VISUAL1_PATH, Inches(0.8), Inches(4.0), Inches(5.7), Inches(2.7))
+        slide4.shapes.add_picture(VISUAL1_PATH, Inches(0.8), Inches(3.95), Inches(5.7), Inches(2.8))
     if os.path.exists(VISUAL2_PATH):
-        slide4.shapes.add_picture(VISUAL2_PATH, Inches(6.8), Inches(4.0), Inches(5.7), Inches(2.7))
+        slide4.shapes.add_picture(VISUAL2_PATH, Inches(6.8), Inches(3.95), Inches(5.7), Inches(2.8))
 
     # =========================================================================
-    # SLIDE 5: IMPACT AND BENEFITS (Matching Slide 5 in example)
+    # SLIDE 5: IMPACT AND BENEFITS
     # =========================================================================
     slide5 = create_base_slide(prs, "Impact and Benefits", 5)
 
@@ -572,7 +566,7 @@ def main():
     p_cnh.font.color.rgb = COLOR_NAVY
     p_cnh.space_after = Pt(6)
 
-    # Feasibility verified card (Matching example)
+    # Feasibility verified card
     fcard = slide5.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.25), Inches(2.0), Inches(5.1), Inches(0.95))
     fcard.fill.solid()
     fcard.fill.fore_color.rgb = COLOR_WHITE
@@ -593,7 +587,7 @@ def main():
     fp2.font.size = Pt(9.5)
     fp2.font.color.rgb = COLOR_BODY
 
-    # Numbered next steps (Matching 1, 2, 3 in example)
+    # Numbered next steps
     steps = [
         ("1", "Mobile Edge Deployment", "Package model weights into on-device ONNX runtime (React Native) for offline camera inferencing."),
         ("2", "Hyperspectral Imaging Integration", "Prototype non-contact spectral camera data to detect synthetic starch and melamine adulteration."),
@@ -607,7 +601,6 @@ def main():
         sc.line.color.rgb = COLOR_BORDER
         sc.line.width = Pt(1)
 
-        # Number badge
         nb = slide5.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.4), Inches(sy + 0.15), Inches(0.35), Inches(0.35))
         nb.fill.solid()
         nb.fill.fore_color.rgb = COLOR_BLUE
@@ -619,7 +612,6 @@ def main():
         nbp.font.size = Pt(11)
         nbp.font.color.rgb = COLOR_WHITE
 
-        # Text
         stb = slide5.shapes.add_textbox(Inches(7.85), Inches(sy + 0.1), Inches(4.35), Inches(0.85))
         stf = stb.text_frame
         stf.word_wrap = True
@@ -635,11 +627,10 @@ def main():
         p2.font.color.rgb = COLOR_BODY
 
     # =========================================================================
-    # SLIDE 6: RESEARCH AND REFERENCES (Matching Slide 6 in example)
+    # SLIDE 6: RESEARCH AND REFERENCES
     # =========================================================================
     slide6 = create_base_slide(prs, "Research and References", 6)
 
-    # Top Section: Related Work and Gap (Table format matching example)
     tb_box = slide6.shapes.add_textbox(Inches(0.8), Inches(1.3), Inches(11.73), Inches(0.4))
     tbtf = tb_box.text_frame
     tbp = tbtf.paragraphs[0]
@@ -684,7 +675,6 @@ def main():
             p.font.bold = (c == 0)
             p.font.color.rgb = COLOR_NAVY if c == 0 else COLOR_BODY
 
-    # Bottom Section: Formal IEEE References (Matching example)
     rf_box = slide6.shapes.add_textbox(Inches(0.8), Inches(4.05), Inches(11.73), Inches(2.8))
     rftf = rf_box.text_frame
     rftf.word_wrap = True
@@ -718,8 +708,13 @@ def main():
         r2.font.color.rgb = COLOR_BODY
         pr.space_after = Pt(2)
 
-    prs.save(OUTPUT_FILE)
-    print(f"[Success] Generated presentation matching classmate style: {OUTPUT_FILE}")
+    prs.save("IT_A_Group_9_Final.pptx")
+    print(f"[Success] Generated presentation: IT_A_Group_9_Final.pptx")
+    try:
+        prs.save(OUTPUT_FILE)
+        print(f"[Success] Also updated: {OUTPUT_FILE}")
+    except Exception as e:
+        print(f"[Notice] {OUTPUT_FILE} is open in PowerPoint: {e}")
 
 if __name__ == "__main__":
     main()
