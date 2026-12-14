@@ -1,0 +1,118 @@
+% ============================================================================
+% FoodGuard Research Paper - LaTeX Figures & Tables Template
+% Required packages in preamble:
+%   \usepackage{graphicx}
+%   \usepackage{booktabs}
+% Place all 9 PNG files (fig1..fig9) inside a `figures/` folder.
+% ============================================================================
+
+% --- FIGURE 1: Architecture / Workflow Diagram (from draw.io) ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig1_architecture_workflow.png}
+    \caption{Overall FoodGuard system architecture and dual-branch ML/NLP pipeline for food quality score regression and three-class risk classification.}
+    \label{fig:architecture_workflow}
+\end{figure}
+
+% --- FIGURE 2: Regression Model Performance Comparison ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig2_regression_comparison.png}
+    \caption{Regression model performance comparison across MAE, RMSE, and $R^2$ for OLS, Ridge, Lasso, and Elastic Net under simulated OCR noise.}
+    \label{fig:regression_comparison}
+\end{figure}
+
+% --- FIGURE 3: Actual vs. Predicted Quality Score Plot ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig3_actual_vs_predicted.png}
+    \caption{Actual versus predicted food quality scores comparing unregularized OLS linear regression and Elastic Net ($L_1 + L_2$) against the ideal $y = x$ reference line.}
+    \label{fig:actual_vs_predicted}
+\end{figure}
+
+% --- FIGURE 4: Classification Confusion Matrices ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig4_confusion_matrices.png}
+    \caption{Three-class risk classification confusion matrices (Low, Moderate, High Risk) across Logistic Regression, Decision Tree, Random Forest, and Gradient Boosting.}
+    \label{fig:confusion_matrices}
+\end{figure}
+
+% --- FIGURE 5: Classification Model Performance Comparison ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig5_classification_comparison.png}
+    \caption{Tabular classification model comparison across Accuracy, Weighted Precision, Weighted Recall, and Macro-F1 under OCR noise.}
+    \label{fig:classification_comparison}
+\end{figure}
+
+% --- FIGURE 6: Feature Importance / SHAP Summary Plot ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig6_shap_summary.png}
+    \caption{SHAP summary plot illustrating feature impact magnitudes and directional contributions to high-risk food classification.}
+    \label{fig:shap_summary}
+\end{figure}
+
+% --- FIGURE 7: ModernBERT vs. DeBERTa-v3 Performance Comparison ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig7_modernbert_vs_deberta.png}
+    \caption{Performance comparison between fine-tuned ModernBERT and DeBERTa-v3 transformers on serialized ingredient and nutritional text.}
+    \label{fig:modernbert_vs_deberta}
+\end{figure}
+
+% --- FIGURE 8: OCR Noise Robustness Comparison ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig8_ocr_noise_robustness.png}
+    \caption{OCR noise robustness sweep (0\%--40\% nutrient perturbation) showing regression RMSE and classification Macro-F1 degradation.}
+    \label{fig:ocr_noise_robustness}
+\end{figure}
+
+% --- FIGURE 9: Data Leakage Comparison ---
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig9_data_leakage_comparison.png}
+    \caption{Comparison between a strictly leak-free preprocessing pipeline and a leaky pipeline, highlighting artificial metric inflation caused by train-test leakage.}
+    \label{fig:data_leakage}
+\end{figure}
+
+% ============================================================================
+% TABLES (Observed Experimental Results)
+% ============================================================================
+
+\begin{table}[htbp]
+\centering
+\caption{Regression Performance Comparison for Quality Score Prediction (Noisy OCR Holdout, $n=700$)}
+\label{tab:regression_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Clean $R^2$} & \textbf{Noisy $R^2$} & \textbf{Noisy RMSE} & \textbf{Noisy MAE} \\
+\midrule
+OLS Linear Regression & 0.9682 & 0.8797 & 12.3389 & 7.6304 \\
+Ridge Regression ($L_2$) & 0.9683 & 0.8803 & 12.3067 & 7.6120 \\
+Lasso Regression ($L_1$) & 0.9681 & 0.8807 & 12.2866 & 7.5945 \\
+Elastic Net ($L_1 + L_2$) & 0.9681 & \textbf{0.8807} & \textbf{12.2830} & \textbf{7.5928} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Classification Performance Comparison Across Tabular and Transformer Models}
+\label{tab:classification_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Input Type} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Macro-F1 / F1} \\
+\midrule
+Logistic Regression & Tabular (Noisy OCR) & 0.9257 & 0.9263 & 0.9201 \\
+Decision Tree & Tabular (Noisy OCR) & 0.9243 & -- & 0.9169 \\
+Random Forest & Tabular (Noisy OCR) & \textbf{0.9629} & -- & \textbf{0.9592} \\
+Gradient Boosting & Tabular (Noisy OCR) & 0.9229 & -- & 0.9152 \\
+\midrule
+ModernBERT-base & Serialized Text (T4 GPU) & \textbf{0.9743} & \textbf{0.9749} & -- \\
+DeBERTa-v3-base & Serialized Text (T4 GPU) & 0.9643 & 0.9682 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

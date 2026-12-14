@@ -56,11 +56,11 @@ function AppContent() {
     }
   };
 
-  const handleBarcodeScan = async (barcode) => {
+  const handleBarcodeScan = async (barcode, country = 'IN') => {
     setLoading(true);
     setError(null);
     try {
-      const res = await safeFetchWithTimeout(`/api/barcode/${barcode}?country=IN`);
+      const res = await safeFetchWithTimeout(`/api/barcode/${barcode}?country=${encodeURIComponent(country)}`);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.detail || `Product with barcode ${barcode} could not be retrieved.`);
@@ -77,19 +77,29 @@ function AppContent() {
     }
   };
 
-  const handleAnalyzeIngredients = async (ingredientsText, productName = "Custom Food Product") => {
+  const handleAnalyzeIngredients = async (
+    ingredientsText,
+    productName = "Custom Food Product",
+    country = 'IN',
+    category = 'Packaged Food',
+    userPreferences = null
+  ) => {
     setLoading(true);
     setError(null);
     try {
+      const payload = {
+        product_name: productName,
+        ingredients: ingredientsText,
+        selected_country: country,
+        category
+      };
+      if (userPreferences) {
+        payload.user_preferences = userPreferences;
+      }
       const res = await safeFetchWithTimeout('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          product_name: productName,
-          ingredients: ingredientsText,
-          selected_country: 'IN',
-          category: 'Packaged Food'
-        })
+        body: JSON.stringify(payload)
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -229,6 +239,9 @@ function AppContent() {
           <Home
             setActiveTab={setActiveTab}
             onSelectSample={handleBarcodeScan}
+            onAnalyzeIngredients={handleAnalyzeIngredients}
+            onAnalyzeImage={handleImageUpload}
+            loading={loading}
           />
         )}
 

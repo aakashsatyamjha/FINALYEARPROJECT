@@ -7,6 +7,7 @@ import joblib
 import numpy as np
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "best_food_quality_model.joblib")
+LASSO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "lasso_quality_score_model.joblib")
 
 class FoodQualityPredictor:
     def __init__(self):
@@ -15,6 +16,10 @@ class FoodQualityPredictor:
         self.features = None
         self.scaler = None
         self.class_names = None
+        self.lasso_bundle = None
+        self.lasso_model = None
+        self.lasso_features = None
+        self.lasso_scaler = None
         self.load_model()
 
     def load_model(self):
@@ -26,6 +31,14 @@ class FoodQualityPredictor:
             self.class_names = self.bundle["class_names"]
         else:
             print(f"[Warning] Model not found at {MODEL_PATH}. Inference will use rule-based fallback.")
+
+        if os.path.exists(LASSO_MODEL_PATH):
+            self.lasso_bundle = joblib.load(LASSO_MODEL_PATH)
+            self.lasso_model = self.lasso_bundle["model"]
+            self.lasso_features = self.lasso_bundle["features"]
+            self.lasso_scaler = self.lasso_bundle.get("scaler")
+        else:
+            print(f"[Warning] Lasso regression model not found at {LASSO_MODEL_PATH}. Quality score will use rule-based fallback.")
 
     def predict(self, data: dict):
         """
@@ -123,13 +136,21 @@ class FoodQualityPredictor:
         predicted_risk = "Low Risk"
         confidences = {"Low Risk": 0.95, "Moderate Risk": 0.04, "High Risk": 0.01}
 
+        import pandas as pd
+        feature_vector = [
+            energy, sugar, sodium, sat_fat, trans_fat, protein, fiber,
+            n_add, n_col, n_sw, n_pres, is_adulterated,
+            sugar_to_fiber, additive_density, bad_fat_index
+        ]
+
+        if self.lasso_model and self.lasso_features:
+            X_reg_df = pd.DataFrame([feature_vector], columns=self.lasso_features)
+            if self.lasso_scaler:
+                X_reg_df = self.lasso_scaler.transform(X_reg_df)
+            lasso_pred = float(self.lasso_model.predict(X_reg_df)[0])
+            final_score = max(5, min(99, round(lasso_pred)))
+
         if self.model and self.features:
-            import pandas as pd
-            feature_vector = [
-                energy, sugar, sodium, sat_fat, trans_fat, protein, fiber,
-                n_add, n_col, n_sw, n_pres, is_adulterated,
-                sugar_to_fiber, additive_density, bad_fat_index
-            ]
             X_df = pd.DataFrame([feature_vector], columns=self.features)
             if self.scaler:
                 X_df = self.scaler.transform(X_df)
@@ -156,7 +177,8 @@ class FoodQualityPredictor:
             "confidences": confidences,
             "negative_factors": explanations,
             "positive_factors": positive_factors,
-            "model_used": self.bundle.get("model_name", "Rule-Based + ML Gradient Boosting") if self.bundle else "Heuristic ML Engine"
+            "model_used": self.bundle.get("model_name", "Rule-Based + ML Gradient Boosting") if self.bundle else "Heuristic ML Engine",
+            "regression_model_used": self.lasso_bundle.get("model_name", "Lasso Regression (L1)") if self.lasso_bundle else "Rule-Based Fallback",
         }
 
 predictor = FoodQualityPredictor()

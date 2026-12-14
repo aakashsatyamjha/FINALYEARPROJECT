@@ -1,0 +1,266 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\kern-.12em E\kern-.125emX}}
+
+\begin{document}
+
+\title{FoodGuard: Regularized Regression, Ensemble Learning, and Transformer-Based Food Quality and Risk Prediction With Explainable AI}
+
+\author{
+\IEEEauthorblockN{Aakash Satyam Jha}
+\IEEEauthorblockA{\textit{Information Technology} \\
+\textit{Techno Main Salt Lake}\\
+Kolkata, India \\
+aakashsatyamjha@gmail.com}
+\and
+\IEEEauthorblockN{Arya Jha}
+\IEEEauthorblockA{\textit{Information Technology} \\
+\textit{Techno Main Salt Lake}\\
+Kolkata, India \\
+aryajha@gmail.com}
+\and
+\IEEEauthorblockN{Biswajit Ghosh}
+\IEEEauthorblockA{\textit{Information Technology} \\
+\textit{Techno Main Salt Lake}\\
+Kolkata, India \\
+biswanerist@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Packaged food labels often contain complex nutritional tables, chemical additives, and potential adulterants that are difficult for consumers to interpret quickly. Furthermore, Optical Character Recognition (OCR) pipelines used to digitize physical food labels frequently introduce measurement noise and multicollinearity across derived nutritional features. This paper presents FoodGuard, a dual-branch machine learning and transformer-based framework designed to predict continuous food quality scores (5--99) and classify packaged food products into three risk categories: Low Risk, Moderate Risk, and High Risk. For quality score regression, we systematically benchmark Ordinary Least Squares (OLS) against Ridge ($L_2$), Lasso ($L_1$), and Elastic Net ($L_1 + L_2$) regularization under simulated OCR perturbations ($\pm 25\%$ nutrient variance and $8\%$ additive flag noise). Results demonstrate that Elastic Net achieves the lowest noisy-OCR error ($\text{RMSE} = 12.2830$, $\text{MAE} = 7.5928$) while automatically eliminating redundant collinear features via $L_1$ sparsity. For three-class risk classification, we evaluate Logistic Regression, Decision Tree, Random Forest, and Gradient Boosting on structured features, alongside fine-tuned ModernBERT and DeBERTa-v3 transformers on serialized ingredient and nutritional text. Random Forest achieves $96.29\%$ accuracy ($0.9592$ Macro-F1) under noisy OCR conditions, while ModernBERT achieves $97.43\%$ accuracy on product text, outperforming DeBERTa-v3 ($96.43\%$). Finally, we integrate SHapley Additive exPlanations (SHAP) for transparent feature attribution and conduct a controlled data leakage study proving that improper preprocessing inflates accuracy by $+1.71\%$ and underestimates regression RMSE by $0.6272$.
+\end{abstract}
+
+\begin{IEEEkeywords}
+food quality assessment, regularized regression, elastic net, lasso, ridge, random forest, modernbert, deberta-v3, ocr noise robustness, explainable ai, shap, data leakage
+\end{IEEEkeywords}
+
+\section{Introduction}
+The rapid growth of ultra-processed and packaged foods has increased public health concerns regarding excessive sugar, sodium, industrial trans fats, synthetic colorants, and chemical preservatives. Consumers attempting to evaluate nutritional safety at the point of purchase face dense ingredient lists and technical additive codes that obscure health risks. Automated food safety assessment systems bridge this gap by extracting label data via Optical Character Recognition (OCR) and translating nutritional profiles into actionable quality scores and risk classifications.
+
+However, deploying predictive models on OCR-extracted food labels introduces two fundamental challenges. First, engineered nutritional indices (such as combined fat indices or weighted additive densities) create strong multicollinearity with raw nutrient counts, causing unregularized Ordinary Least Squares (OLS) regression to suffer from inflated coefficient variance. Second, real-world OCR extraction introduces substantial noise—including misread decimal points in macronutrients and missed or spurious additive flags—which degrades brittle models.
+
+To address these challenges, we propose a unified dual-branch architecture that separates continuous quality score estimation from three-class risk categorization while preserving strict train-test isolation and model explainability. Specifically, we investigate:
+\begin{itemize}
+    \item The effectiveness of Ridge ($L_2$), Lasso ($L_1$), and Elastic Net ($L_1 + L_2$) regularization compared to standard OLS regression in stabilizing predictions under collinearity and OCR noise.
+    \item Tabular ensemble classifiers (Random Forest, Gradient Boosting, Decision Tree, Logistic Regression) versus modern transformer architectures (ModernBERT and DeBERTa-v3) for three-class food risk stratification.
+    \item Model transparency via SHAP summary analysis and empirical quantification of train-test data leakage.
+\end{itemize}
+
+\section{Literature Review}
+Machine learning has been increasingly applied to food quality evaluation, adulteration detection, and nutritional profiling. Traditional linear models such as Ordinary Least Squares (OLS) offer interpretability but fail when predictors exhibit high collinearity or when input measurements contain sensor and OCR noise. Tikhonov regularization (Ridge regression) addresses coefficient instability by penalizing the $L_2$ norm of weights, while Tibshirani's Lasso introduces an $L_1$ penalty capable of exact feature selection \cite{tibshirani1996}. Zou and Hastie demonstrated that Elastic Net combines both $L_1$ and $L_2$ penalties to retain sparsity while stabilizing grouped correlated predictors \cite{zou2005}.
+
+For tabular classification, ensemble tree methods such as Random Forests \cite{breiman2001} and Gradient Boosting \cite{friedman2001} capture non-linear thresholds across nutritional guidelines. Simultaneously, transformer-based language models have transformed text classification. DeBERTa-v3 improves upon BERT using disentangled relative positional attention and ELECTRA-style replaced token detection \cite{he2021debertav3}, whereas ModernBERT incorporates rotary positional embeddings (RoPE) and extended context efficiency for long structured sequences \cite{warner2024modernbert}. To ensure clinical and consumer trust, Lundberg and Lee introduced SHAP (SHapley Additive exPlanations) \cite{lundberg2017} to attribute predictions to individual input features. Building on these foundations, FoodGuard integrates regularized regression, ensemble classification, transformer text modeling, and SHAP within a leak-free evaluation pipeline.
+
+\section{Proposed System Architecture}
+The end-to-end FoodGuard system architecture is illustrated in Fig.~\ref{fig:architecture_workflow}. The framework ingests packaged food metadata, ingredient text, and nutritional values per 100\,g, routing them through a dual-branch predictive pipeline:
+
+\begin{itemize}
+    \item \textbf{Preprocessing and Feature Engineering:} Computes domain-specific ratios and composite risk indices while enforcing strict train-only scaling (`StandardScaler`).
+    \item \textbf{Branch A --- Regularized Regression:} Predicts the continuous `quality_score` ($5$--$99$) using cross-validated Lasso (`LassoCV`) and Elastic Net (`ElasticNetCV`) to suppress collinearity and OCR noise.
+    \item \textbf{Branch B --- Risk Classification:} Predicts three risk tiers (`Low Risk`, `Moderate Risk`, `High Risk`) via structured tabular models (Random Forest) and serialized-text transformers (ModernBERT, DeBERTa-v3).
+    \item \textbf{Explainability Layer:} Applies SHAP (`TreeExplainer`) to quantify global feature contributions toward high-risk predictions.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig1_architecture_workflow.png}
+    \caption{Proposed FoodGuard system architecture and dual-branch ML/NLP pipeline for continuous quality score regression and three-class risk classification.}
+    \label{fig:architecture_workflow}
+\end{figure}
+
+\section{Dataset Design}
+The study utilizes a curated dataset (`food_products_dataset.csv`) comprising $N = 3,500$ packaged food products across diverse categories (snacks, beverages, dairy, bakery, and confectionery). Each record contains $7$ raw macronutrient attributes, $5$ additive and adulteration flags, $3$ engineered domain features, a continuous quality target (`quality_score` $\in [5, 99]$), and a three-class risk label (`risk_level` $\in \{\text{Low Risk}, \text{Moderate Risk}, \text{High Risk}\}$). Table~\ref{tab:dataset_features} summarizes the schema.
+
+\begin{table}[htbp]
+\centering
+\caption{FoodGuard Dataset Feature Schema ($N=3,500$)}
+\label{tab:dataset_features}
+\begin{tabular}{lll}
+\toprule
+\textbf{Feature Name} & \textbf{Type} & \textbf{Description} \\
+\midrule
+\texttt{energy\_kcal} & FLOAT & Caloric content per 100\,g \\
+\texttt{sugar\_g} & FLOAT & Total sugar content (g/100\,g) \\
+\texttt{sodium\_mg} & FLOAT & Sodium content (mg/100\,g) \\
+\texttt{saturated\_fat\_g} & FLOAT & Saturated fat (g/100\,g) \\
+\texttt{trans\_fat\_g} & FLOAT & Industrial trans fat (g/100\,g) \\
+\texttt{protein\_g} & FLOAT & Protein content (g/100\,g) \\
+\texttt{fiber\_g} & FLOAT & Dietary fiber (g/100\,g) \\
+\texttt{additives\_count} & INT & Total industrial food additives \\
+\texttt{artificial\_colors\_count} & INT & Synthetic coloring agents count \\
+\texttt{artificial\_sweeteners\_count} & INT & Intense sweeteners count \\
+\texttt{preservatives\_count} & INT & Chemical preservatives count \\
+\texttt{is\_suspected\_adulterant} & INT & Binary adulteration indicator \\
+\texttt{sugar\_to\_fiber\_ratio} & FLOAT & $\text{sugar\_g} / (\text{fiber\_g} + 1.0)$ \\
+\texttt{additive\_density} & FLOAT & Weighted additive risk index \\
+\texttt{bad\_fat\_index} & FLOAT & $\text{saturated\_fat\_g} + 5 \times \text{trans\_fat\_g}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+
+\subsection{Data Splitting and Leak-Free Preprocessing}
+The dataset is partitioned into a stratified $80/20$ split ($2,800$ training samples and $700$ holdout test samples, `random_state=42`) stratified by `risk_level`. All feature scaling (`StandardScaler`) and cross-validation hyperparameter tuning are fitted strictly on the $2,800$ training samples to prevent information leakage from the holdout set.
+
+\subsection{OCR Noise Simulation}
+To mirror real-world mobile label scanning, the holdout test set undergoes stochastic OCR perturbation: continuous nutrient values (`energy_kcal`, `sugar_g`, `sodium_mg`, `saturated_fat_g`, `trans_fat_g`, `protein_g`, `fiber_g`) are multiplied by uniform noise in $[0.75, 1.25]$ ($\pm 25\%$), while discrete additive counts and binary adulterant flags are perturbed with an $8\%$ flip/shift probability. For robustness analysis, noise levels are further swept from $0\%$ to $40\%$.
+
+\subsection{Regularized Regression Models}
+Standard OLS minimizes the residual sum of squares without weight constraints:
+\begin{equation}
+\min_{w} \|y - Xw\|_2^2
+\end{equation}
+To mitigate multicollinearity among raw nutrients and engineered indices (`additive_density`, `bad_fat_index`), we evaluate Ridge ($L_2$), Lasso ($L_1$), and Elastic Net ($L_1 + L_2$) using 5-fold cross-validation (`RidgeCV`, `LassoCV`, `ElasticNetCV`):
+\begin{equation}
+\min_{w} \frac{1}{2n}\|y - Xw\|_2^2 + \alpha \rho \|w\|_1 + \frac{\alpha(1-\rho)}{2}\|w\|_2^2
+\end{equation}
+where $\rho = 0$ yields Ridge, $\rho = 1$ yields Lasso, and $0 < \rho < 1$ yields Elastic Net.
+
+\subsection{Classification and Transformer Models}
+For structured tabular classification, we benchmark Logistic Regression, Decision Tree (`max_depth=6`), Random Forest (`n_estimators=120`, `max_depth=8`), and Gradient Boosting (`n_estimators=100`, `learning_rate=0.1`). For text-based classification, product name, category, ingredient list, and nutritional summaries are serialized into natural-language sequences and fine-tuned for $3$ epochs (`batch_size=16`, `lr=2e-5`, `max_length=256`) on an NVIDIA T4 GPU using `answerdotai/ModernBERT-base` and `microsoft/deberta-v3-base`.
+
+\section{Experimental Results and Discussion}
+
+\subsection{Regression Performance Comparison}
+Table~\ref{tab:regression_results} and Fig.~\ref{fig:regression_comparison} present regression performance on clean and noisy-OCR holdout sets. On clean inputs, all four linear models achieve $R^2 \approx 0.968$. Under $\pm 25\%$ OCR noise, OLS exhibits the highest error ($\text{RMSE} = 12.3389$, $\text{MAE} = 7.6304$, $L_1$ norm $= 57.2528$). Ridge reduces RMSE to $12.3067$, while Lasso and Elastic Net automatically zero out $3$ redundant collinear features (`saturated_fat_g`, `artificial_colors_count`, and `additive_density`), retaining $12/15$ active features. Elastic Net achieves the best overall noisy-OCR accuracy ($\text{RMSE} = 12.2830$, $\text{MAE} = 7.5928$, $R^2 = 0.8807$). Fig.~\ref{fig:actual_vs_predicted} illustrates the tighter alignment of Elastic Net predictions along the $y=x$ diagonal compared to OLS.
+
+\begin{table}[htbp]
+\centering
+\caption{Regression Performance Comparison (Clean vs. Noisy OCR, $n=700$)}
+\label{tab:regression_results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Clean $R^2$} & \textbf{Noisy $R^2$} & \textbf{Noisy RMSE} & \textbf{Noisy MAE} & \textbf{Features} \\
+\midrule
+OLS Linear & 0.9682 & 0.8797 & 12.3389 & 7.6304 & 15/15 \\
+Ridge ($L_2$) & \textbf{0.9683} & 0.8803 & 12.3067 & 7.6120 & 15/15 \\
+Lasso ($L_1$) & 0.9681 & 0.8807 & 12.2866 & 7.5945 & 12/15 \\
+Elastic Net & 0.9681 & \textbf{0.8807} & \textbf{12.2830} & \textbf{7.5928} & 12/15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig2_regression_comparison.png}
+    \caption{Regression model performance comparison across MAE, RMSE, and $R^2$ for OLS, Ridge, Lasso, and Elastic Net under simulated OCR noise.}
+    \label{fig:regression_comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig3_actual_vs_predicted.png}
+    \caption{Actual versus predicted food quality scores comparing unregularized OLS linear regression and Elastic Net ($L_1 + L_2$) against the ideal $y = x$ reference line.}
+    \label{fig:actual_vs_predicted}
+\end{figure}
+
+\subsection{Classification Performance and Confusion Matrices}
+Table~\ref{tab:classification_results} summarizes three-class risk prediction performance. Among tabular models under noisy OCR, Random Forest achieves the highest accuracy ($96.29\%$) and Macro-F1 ($0.9592$), outperforming Logistic Regression ($92.57\%$), Decision Tree ($92.43\%$), and Gradient Boosting ($92.29\%$). Fig.~\ref{fig:confusion_matrices} and Fig.~\ref{fig:classification_comparison} show class-wise confusion matrices and aggregate metric comparisons.
+
+\begin{table}[htbp]
+\centering
+\caption{Three-Class Risk Classification Performance Comparison}
+\label{tab:classification_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Modality} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Macro-F1} \\
+\midrule
+Logistic Regression & Tabular (Noisy) & 0.9257 & 0.9263 & 0.9201 \\
+Decision Tree & Tabular (Noisy) & 0.9243 & -- & 0.9169 \\
+Random Forest & Tabular (Noisy) & \textbf{0.9629} & -- & \textbf{0.9592} \\
+Gradient Boosting & Tabular (Noisy) & 0.9229 & -- & 0.9152 \\
+\midrule
+ModernBERT-base & Text (T4 GPU) & \textbf{0.9743} & \textbf{0.9749} & -- \\
+DeBERTa-v3-base & Text (T4 GPU) & 0.9643 & 0.9682 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig4_confusion_matrices.png}
+    \caption{Three-class risk classification confusion matrices (Low, Moderate, High Risk) across Logistic Regression, Decision Tree, Random Forest, and Gradient Boosting.}
+    \label{fig:confusion_matrices}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig5_classification_comparison.png}
+    \caption{Tabular classification model comparison across Accuracy, Weighted Precision, Weighted Recall, and Macro-F1 under OCR noise.}
+    \label{fig:classification_comparison}
+\end{figure}
+
+\subsection{Feature Importance and SHAP Explainability}
+Fig.~\ref{fig:shap_summary} presents the SHAP summary plot for the Random Forest classifier. Additive density, suspected adulteration flags, trans fat index, sugar content, and sodium emerge as the strongest drivers of high-risk predictions, aligning with established nutritional safety guidelines.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig6_shap_summary.png}
+    \caption{SHAP summary plot illustrating feature impact magnitudes and directional contributions to high-risk food classification.}
+    \label{fig:shap_summary}
+\end{figure}
+
+\subsection{ModernBERT vs. DeBERTa-v3 Comparison}
+As shown in Fig.~\ref{fig:modernbert_vs_deberta} and Table~\ref{tab:classification_results}, fine-tuned ModernBERT achieves $97.43\%$ accuracy ($97.49\%$ precision), outperforming DeBERTa-v3 ($96.43\%$ accuracy, $96.82\%$ precision) while training approximately $2.9\times$ faster on the T4 GPU ($162.3$\,s vs. $467.3$\,s).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig7_modernbert_vs_deberta.png}
+    \caption{Performance comparison between fine-tuned ModernBERT and DeBERTa-v3 transformers on serialized ingredient and nutritional text.}
+    \label{fig:modernbert_vs_deberta}
+\end{figure}
+
+\subsection{OCR Noise Robustness and Data Leakage Analysis}
+Sweeping OCR nutrient noise from $0\%$ to $40\%$ (Fig.~\ref{fig:ocr_noise_robustness}) confirms that Elastic Net consistently maintains lower RMSE than OLS across all noisy regimes ($10\%$: $9.1782$ vs. $9.2066$; $40\%$: $14.1918$ vs. $14.2663$), while Random Forest retains a Macro-F1 of $0.9332$ even at $40\%$ noise. Furthermore, Fig.~\ref{fig:data_leakage} demonstrates the impact of data leakage: fitting preprocessing on the full dataset with $30\%$ test-sample leakage artificially inflates Random Forest accuracy from $0.9629$ to $0.9800$ (Macro-F1 from $0.9592$ to $0.9792$) and optimistically lowers Elastic Net RMSE from $12.2833$ to $11.6561$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig8_ocr_noise_robustness.png}
+    \caption{OCR noise robustness sweep (0\%--40\% nutrient perturbation) showing regression RMSE and classification Macro-F1 degradation.}
+    \label{fig:ocr_noise_robustness}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig9_data_leakage_comparison.png}
+    \caption{Comparison between a strictly leak-free preprocessing pipeline and a leaky pipeline, highlighting artificial metric inflation caused by train-test leakage.}
+    \label{fig:data_leakage}
+\end{figure}
+
+\section{Limitations}
+While the proposed framework demonstrates strong robustness under synthetic OCR perturbations, several limitations remain. First, the OCR noise simulation models multiplicative nutrient variance and random flag flips rather than character-level optical confusions (e.g., mistaking `8` for `B` or missing decimal separators in real camera frames). Second, the dataset size ($3,500$ products) reflects curated packaged-food distributions and may not cover regional artisanal products with unstandardized labeling. Finally, transformer inference requires GPU acceleration for low-latency deployment compared to lightweight tabular models.
+
+\section{Conclusion}
+This paper presented FoodGuard, a dual-branch machine learning and transformer framework for food quality score prediction and three-class risk classification. Regularized regression experiments demonstrated that Elastic Net and Lasso effectively eliminate redundant collinear features and outperform unregularized OLS under OCR extraction noise. For risk stratification, Random Forest achieved $96.29\%$ accuracy on noisy tabular inputs, while ModernBERT reached $97.43\%$ accuracy on serialized ingredient text, outperforming DeBERTa-v3. SHAP explanations verified that predictions align with domain nutritional risk factors, and our data leakage study underscored the necessity of strict train-test isolation.
+
+\section{Future Work}
+Future work will focus on evaluating the pipeline on real-world camera-captured supermarket labels to benchmark end-to-end OCR error propagation, expanding multilingual ingredient parsing for regional food standards, and distilling ModernBERT into a lightweight quantized model for on-device mobile inference.
+
+\section*{Acknowledgment}
+The authors express their sincere gratitude to Dr.~Biswajit Ghosh, Department of Information Technology, Techno Main Salt Lake, for his continuous guidance, technical insights, and supervision throughout this research.
+
+\begin{thebibliography}{10}
+\bibitem{tibshirani1996} R. Tibshirani, ``Regression shrinkage and selection via the lasso,'' \emph{Journal of the Royal Statistical Society: Series B (Methodological)}, vol. 58, no. 1, pp. 267--288, 1996.
+\bibitem{zou2005} H. Zou and T. Hastie, ``Regularization and variable selection via the elastic net,'' \emph{Journal of the Royal Statistical Society: Series B (Statistical Methodology)}, vol. 67, no. 2, pp. 301--320, 2005.
+\bibitem{breiman2001} L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, no. 1, pp. 5--32, 2001.
+\bibitem{friedman2001} J. H. Friedman, ``Greedy function approximation: A gradient boosting machine,'' \emph{Annals of Statistics}, vol. 29, no. 5, pp. 1189--1232, 2001.
+\bibitem{he2021debertav3} P. He, J. Gao, and W. Chen, ``DeBERTaV3: Improving DeBERTa using ELECTRA-style pre-training with gradient-disentangled embedding sharing,'' in \emph{Proc. Int. Conf. on Learning Representations (ICLR)}, 2023.
+\bibitem{warner2024modernbert} B. Warner et al., ``Smarter, better, faster, longer: A modern bidirectional encoder for fast, memory efficient, and long context finetuning and inference,'' \emph{arXiv preprint arXiv:2412.13663}, 2024.
+\bibitem{lundberg2017} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol. 30, pp. 4765--4774, 2017.
+\end{thebibliography}
+
+\end{document}

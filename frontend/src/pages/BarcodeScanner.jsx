@@ -101,16 +101,28 @@ export default function BarcodeScanner({ onScanSuccess, onAnalyzeIngredients, on
         Html5QrcodeSupportedFormats.UPC_A,
         Html5QrcodeSupportedFormats.UPC_E,
         Html5QrcodeSupportedFormats.CODE_128,
-        Html5QrcodeSupportedFormats.CODE_39,
         Html5QrcodeSupportedFormats.QR_CODE,
       ];
 
-      const instance = new Html5Qrcode(READER_ID, { formatsToSupport, verbose: false });
+      const instance = new Html5Qrcode(READER_ID, {
+        formatsToSupport,
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        verbose: false,
+      });
       html5QrRef.current = instance;
 
       await instance.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 160 }, aspectRatio: 1.5 },
+        {
+          fps: 20,
+          qrbox: { width: 300, height: 180 },
+          aspectRatio: 1.5,
+          videoConstraints: {
+            facingMode: 'environment',
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
         (decodedText) => {
           stopBarcodeScanner().then(() => onScanSuccess(decodedText));
         },

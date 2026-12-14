@@ -1,5 +1,5 @@
 {
-  "best_model": "Gradient Boosting",
+  "best_model": "Random Forest",
   "class_names": [
     "Low Risk",
     "Moderate Risk",
@@ -25,132 +25,140 @@
   "sample_count": 3500,
   "train_samples": 2800,
   "test_samples": 700,
+  "noise_config": {
+    "nutrient_noise_pct": 0.25,
+    "ocr_flag_noise_prob": 0.08
+  },
   "models": {
     "Logistic Regression": {
-      "accuracy": 0.9857,
-      "precision": 0.9859,
-      "recall": 0.9857,
-      "f1_score": 0.9857,
+      "accuracy": 0.9257,
+      "precision": 0.9263,
+      "recall": 0.9257,
+      "f1_score": 0.9259,
+      "roc_auc": 0.9807,
+      "errors": 52,
       "confusion_matrix": [
         [
-          297,
-          0,
-          0
+          283,
+          11,
+          3
         ],
         [
-          7,
-          194,
-          0
+          6,
+          177,
+          18
         ],
         [
-          0,
-          3,
-          199
+          2,
+          12,
+          188
         ]
       ],
       "classification_report": {
         "Low Risk": {
-          "precision": 1.0,
-          "recall": 0.9851485148514851,
-          "f1-score": 0.9925187032418953,
+          "precision": 0.8995215311004785,
+          "recall": 0.9306930693069307,
+          "f1-score": 0.9148418491484185,
           "support": 202.0
         },
         "Moderate Risk": {
-          "precision": 0.9769736842105263,
-          "recall": 1.0,
-          "f1-score": 0.9883527454242929,
+          "precision": 0.9725085910652921,
+          "recall": 0.9528619528619529,
+          "f1-score": 0.9625850340136054,
           "support": 297.0
         },
         "High Risk": {
-          "precision": 0.9847715736040609,
-          "recall": 0.9651741293532339,
-          "f1-score": 0.9748743718592965,
+          "precision": 0.885,
+          "recall": 0.8805970149253731,
+          "f1-score": 0.8827930174563591,
           "support": 201.0
         },
-        "accuracy": 0.9857142857142858,
+        "accuracy": 0.9257142857142857,
         "macro avg": {
-          "precision": 0.9872484192715291,
-          "recall": 0.9834408814015729,
-          "f1-score": 0.9852486068418282,
+          "precision": 0.9190100407219234,
+          "recall": 0.9213840123647522,
+          "f1-score": 0.9200733002061275,
           "support": 700.0
         },
         "weighted avg": {
-          "precision": 0.985857529292775,
-          "recall": 0.9857142857142858,
-          "f1-score": 0.9856847031279949,
+          "precision": 0.9263191440409834,
+          "recall": 0.9257142857142857,
+          "f1-score": 0.9258960073410706,
           "support": 700.0
         }
       },
       "feature_importance": {
-        "energy_kcal": 0.4572,
-        "sugar_g": 2.106,
-        "sodium_mg": 2.2183,
-        "saturated_fat_g": 0.4186,
-        "trans_fat_g": 0.7584,
-        "protein_g": 0.8155,
-        "fiber_g": 0.9695,
-        "additives_count": 1.4379,
-        "artificial_colors_count": 1.2428,
-        "artificial_sweeteners_count": 0.2495,
-        "preservatives_count": 1.0162,
-        "is_suspected_adulterant": 2.3146,
-        "sugar_to_fiber_ratio": 0.5357,
-        "additive_density": 1.2678,
-        "bad_fat_index": 0.5027
+        "energy_kcal": 0.4592,
+        "sugar_g": 2.1089,
+        "sodium_mg": 2.2182,
+        "saturated_fat_g": 0.4198,
+        "trans_fat_g": 0.7613,
+        "protein_g": 0.8158,
+        "fiber_g": 0.9698,
+        "additives_count": 1.4385,
+        "artificial_colors_count": 1.2458,
+        "artificial_sweeteners_count": 0.2478,
+        "preservatives_count": 1.0156,
+        "is_suspected_adulterant": 2.3112,
+        "sugar_to_fiber_ratio": 0.5394,
+        "additive_density": 1.2688,
+        "bad_fat_index": 0.5046
       }
     },
     "Decision Tree": {
-      "accuracy": 0.9943,
-      "precision": 0.9943,
-      "recall": 0.9943,
-      "f1_score": 0.9943,
+      "accuracy": 0.9243,
+      "precision": 0.9255,
+      "recall": 0.9243,
+      "f1_score": 0.9248,
+      "roc_auc": 0.9462,
+      "errors": 53,
       "confusion_matrix": [
         [
-          297,
-          0,
-          0
+          286,
+          10,
+          1
+        ],
+        [
+          4,
+          178,
+          19
         ],
         [
           0,
-          199,
-          2
-        ],
-        [
-          0,
-          2,
-          200
+          19,
+          183
         ]
       ],
       "classification_report": {
         "Low Risk": {
-          "precision": 0.9900990099009901,
-          "recall": 0.9900990099009901,
-          "f1-score": 0.9900990099009901,
+          "precision": 0.9014778325123153,
+          "recall": 0.905940594059406,
+          "f1-score": 0.9037037037037037,
           "support": 202.0
         },
         "Moderate Risk": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
+          "precision": 0.9862068965517241,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9744463373083475,
           "support": 297.0
         },
         "High Risk": {
-          "precision": 0.9900497512437811,
-          "recall": 0.9900497512437811,
-          "f1-score": 0.9900497512437811,
+          "precision": 0.8599033816425121,
+          "recall": 0.8855721393034826,
+          "f1-score": 0.8725490196078431,
           "support": 201.0
         },
-        "accuracy": 0.9942857142857143,
+        "accuracy": 0.9242857142857143,
         "macro avg": {
-          "precision": 0.9933829203815904,
-          "recall": 0.9933829203815904,
-          "f1-score": 0.9933829203815904,
+          "precision": 0.9158627035688506,
+          "recall": 0.9181585654419505,
+          "f1-score": 0.9168996868732981,
           "support": 700.0
         },
         "weighted avg": {
-          "precision": 0.9942857142857143,
-          "recall": 0.9942857142857143,
-          "f1-score": 0.9942857142857143,
+          "precision": 0.9254893573621351,
+          "recall": 0.9242857142857143,
+          "f1-score": 0.924772947528434,
           "support": 700.0
         }
       },
@@ -173,57 +181,59 @@
       }
     },
     "Random Forest": {
-      "accuracy": 0.9971,
-      "precision": 0.9972,
-      "recall": 0.9971,
-      "f1_score": 0.9971,
+      "accuracy": 0.9629,
+      "precision": 0.9635,
+      "recall": 0.9629,
+      "f1_score": 0.9627,
+      "roc_auc": 0.9965,
+      "errors": 26,
       "confusion_matrix": [
         [
-          297,
-          0,
-          0
+          292,
+          4,
+          1
+        ],
+        [
+          4,
+          183,
+          14
         ],
         [
           0,
-          201,
-          0
-        ],
-        [
-          0,
-          2,
-          200
+          3,
+          199
         ]
       ],
       "classification_report": {
         "Low Risk": {
-          "precision": 1.0,
-          "recall": 0.9900990099009901,
-          "f1-score": 0.9950248756218906,
+          "precision": 0.9299065420560748,
+          "recall": 0.9851485148514851,
+          "f1-score": 0.9567307692307693,
           "support": 202.0
         },
         "Moderate Risk": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
+          "precision": 0.9864864864864865,
+          "recall": 0.9831649831649831,
+          "f1-score": 0.984822934232715,
           "support": 297.0
         },
         "High Risk": {
-          "precision": 0.9901477832512315,
-          "recall": 1.0,
-          "f1-score": 0.995049504950495,
+          "precision": 0.9631578947368421,
+          "recall": 0.9104477611940298,
+          "f1-score": 0.9360613810741688,
           "support": 201.0
         },
-        "accuracy": 0.9971428571428571,
+        "accuracy": 0.9628571428571429,
         "macro avg": {
-          "precision": 0.9967159277504104,
-          "recall": 0.9966996699669967,
-          "f1-score": 0.9966914601907951,
+          "precision": 0.9598503077598012,
+          "recall": 0.9595870864034994,
+          "f1-score": 0.9592050281792176,
           "support": 700.0
         },
         "weighted avg": {
-          "precision": 0.9971710063335679,
-          "recall": 0.9971428571428571,
-          "f1-score": 0.9971428219581019,
+          "precision": 0.9634604926055983,
+          "recall": 0.9628571428571429,
+          "f1-score": 0.962714806353771,
           "support": 700.0
         }
       },
@@ -246,57 +256,59 @@
       }
     },
     "Gradient Boosting": {
-      "accuracy": 0.9986,
-      "precision": 0.9986,
-      "recall": 0.9986,
-      "f1_score": 0.9986,
+      "accuracy": 0.9229,
+      "precision": 0.924,
+      "recall": 0.9229,
+      "f1_score": 0.9233,
+      "roc_auc": 0.9805,
+      "errors": 54,
       "confusion_matrix": [
         [
-          297,
-          0,
-          0
+          286,
+          9,
+          2
+        ],
+        [
+          4,
+          177,
+          20
         ],
         [
           0,
-          200,
-          1
-        ],
-        [
-          0,
-          0,
-          202
+          19,
+          183
         ]
       ],
       "classification_report": {
         "Low Risk": {
-          "precision": 0.9950738916256158,
-          "recall": 1.0,
-          "f1-score": 0.9975308641975309,
+          "precision": 0.8926829268292683,
+          "recall": 0.905940594059406,
+          "f1-score": 0.8992628992628993,
           "support": 202.0
         },
         "Moderate Risk": {
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1-score": 1.0,
+          "precision": 0.9862068965517241,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9744463373083475,
           "support": 297.0
         },
         "High Risk": {
-          "precision": 1.0,
-          "recall": 0.9950248756218906,
-          "f1-score": 0.9975062344139651,
+          "precision": 0.8634146341463415,
+          "recall": 0.8805970149253731,
+          "f1-score": 0.8719211822660099,
           "support": 201.0
         },
-        "accuracy": 0.9985714285714286,
+        "accuracy": 0.9228571428571428,
         "macro avg": {
-          "precision": 0.9983579638752053,
-          "recall": 0.9983416252072969,
-          "f1-score": 0.9983456995371652,
+          "precision": 0.9141014858424445,
+          "recall": 0.9165001906492473,
+          "f1-score": 0.9152101396124189,
           "support": 700.0
         },
         "weighted avg": {
-          "precision": 0.9985784658691061,
-          "recall": 0.9985714285714286,
-          "f1-score": 0.9985714109787259,
+          "precision": 0.923959629941127,
+          "recall": 0.9228571428571428,
+          "f1-score": 0.9233111792387898,
           "support": 700.0
         }
       },
@@ -304,18 +316,18 @@
         "energy_kcal": 0.0,
         "sugar_g": 0.039,
         "sodium_mg": 0.0418,
-        "saturated_fat_g": 0.0081,
+        "saturated_fat_g": 0.0087,
         "trans_fat_g": 0.0062,
         "protein_g": 0.0,
         "fiber_g": 0.0,
-        "additives_count": 0.0407,
+        "additives_count": 0.0508,
         "artificial_colors_count": 0.0,
         "artificial_sweeteners_count": 0.0,
         "preservatives_count": 0.0903,
         "is_suspected_adulterant": 0.4687,
         "sugar_to_fiber_ratio": 0.0003,
-        "additive_density": 0.2872,
-        "bad_fat_index": 0.0176
+        "additive_density": 0.2771,
+        "bad_fat_index": 0.017
       }
     }
   }

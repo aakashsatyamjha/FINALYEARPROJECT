@@ -1,0 +1,43 @@
+<mxfile host="app.diagrams.net" modified="2026-12-09T08:20:00.000Z" agent="FoodGuard" version="24.0.0" type="device">
+  <diagram id="foodguard-confusion-matrix" name="Confusion Matrix &amp; Equations">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="460" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="2" value="FOODGUARD AI — CONFUSION MATRIX &amp; EVALUATION PARAMETER EQUATIONS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0f172a;strokeColor=#0f172a;fontColor=#ffffff;fontStyle=1;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1080" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="3" value="&lt;b&gt;Confusion Matrix (Predicted vs. Actual — Risk Classification &amp;amp; RAG Routing)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f8fafc;strokeColor=#334155;strokeWidth=2;fontColor=#0f172a;fontSize=12;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="500" height="320" as="geometry"/>
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;Predicted: Positive (1)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#475569;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="185" y="145" width="165" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;Predicted: Negative (0)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#475569;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="360" y="145" width="165" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="6" value="&lt;b&gt;Actual:&lt;br&gt;Positive (1)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#475569;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="65" y="190" width="110" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="7" value="&lt;b&gt;Actual:&lt;br&gt;Negative (0)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#475569;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="65" y="295" width="110" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="8" value="&lt;b&gt;TP (True Positive)&lt;/b&gt;&lt;br&gt;Risky / RAG Correctly Triggered" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#14532d;strokeColor=#22c55e;strokeWidth=2;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="185" y="190" width="165" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="9" value="&lt;b&gt;FN (False Negative)&lt;/b&gt;&lt;br&gt;Missed Risk / Missed RAG Call" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#7f1d1d;strokeColor=#ef4444;strokeWidth=2;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="360" y="190" width="165" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="10" value="&lt;b&gt;FP (False Positive)&lt;/b&gt;&lt;br&gt;False Alarm / Unnecessary RAG" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#78350f;strokeColor=#f59e0b;strokeWidth=2;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="185" y="295" width="165" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="11" value="&lt;b&gt;TN (True Negative)&lt;/b&gt;&lt;br&gt;Safe / Fast Path Selected" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a8a;strokeColor=#3b82f6;strokeWidth=2;fontColor=#ffffff;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="360" y="295" width="165" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="12" value="&lt;b&gt;Evaluation Parameter Equations (Derived from Confusion Matrix)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;1. Accuracy&lt;/b&gt; = (TP + TN) / (TP + TN + FP + FN)&lt;br&gt;&lt;i&gt;Overall correctness across all predictions&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;2. Precision&lt;/b&gt; = TP / (TP + FP)&lt;br&gt;&lt;i&gt;Exactness of Positive (Risky / RAG) predictions&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;3. Recall (Sensitivity)&lt;/b&gt; = TP / (TP + FN)&lt;br&gt;&lt;i&gt;Ability to catch all actual Risky / RAG cases&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;4. Specificity&lt;/b&gt; = TN / (TN + FP)&lt;br&gt;&lt;i&gt;Ability to correctly route Safe / Fast-Path cases&lt;/i&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;5. F1-Score&lt;/b&gt; = 2 × (Precision × Recall) / (Precision + Recall) = 2TP / (2TP + FP + FN)&lt;br&gt;&lt;i&gt;Harmonic mean balancing Precision and Recall&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=16;fillColor=#1e293b;strokeColor=#475569;strokeWidth=2;fontColor=#f8fafc;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="565" y="95" width="555" height="320" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
