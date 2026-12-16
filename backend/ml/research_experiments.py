@@ -24,6 +24,7 @@ from sklearn.linear_model import (
 )
 from sklearn.metrics import (
     accuracy_score,
+    auc,
     confusion_matrix,
     f1_score,
     mean_absolute_error,
@@ -31,6 +32,7 @@ from sklearn.metrics import (
     precision_score,
     r2_score,
     recall_score,
+    roc_curve,
 )
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -210,7 +212,7 @@ def main():
     X_te_clean_s = scaler.transform(X_te_clean)
     X_te_noisy_s = scaler.transform(X_te_noisy)
 
-    # 1. Classification Models
+    # 1. Classification Models (with engineered features)
     clf_models = {
         "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42),
         "Decision Tree": DecisionTreeClassifier(max_depth=6, random_state=42),
@@ -224,6 +226,30 @@ def main():
         model.fit(X_in_tr, y_tr_cls)
         y_pred = model.predict(X_in_te)
         clf_results[name] = eval_classification(y_te_cls, y_pred)
+
+    # 1b. Regularized Classification WITHOUT Manual Feature Engineering (12 Raw Features Only)
+    raw_scaler = StandardScaler()
+    X_tr_raw_s = raw_scaler.fit_transform(X_tr_raw)
+    X_te_raw_noisy_s = raw_scaler.transform(X_te_noisy_raw)
+
+    raw_clf_models = {
+        "Lasso Logistic (Raw Only)": LogisticRegression(
+            solver="saga", l1_ratio=1.0, C=1.0, max_iter=2000, random_state=42
+        ),
+        "ElasticNet Logistic (Raw Only)": LogisticRegression(
+            solver="saga", l1_ratio=0.5, C=1.0, max_iter=2000, random_state=42
+        ),
+    }
+    raw_clf_results = {}
+    for name, model in raw_clf_models.items():
+        model.fit(X_tr_raw_s, y_tr_cls)
+        y_pred = model.predict(X_te_raw_noisy_s)
+        res = eval_classification(y_te_cls, y_pred)
+        # Count active raw features (non-zero across at least one class)
+        active = int(np.sum(np.max(np.abs(model.coef_), axis=0) > 1e-4))
+        res["active_raw_features"] = active
+        res["total_raw_features"] = len(FEATURE_COLS)
+        raw_clf_results[name] = res
 
     # 2. Regression Models
     alphas = np.logspace(-3, 3, 50)
@@ -261,6 +287,7 @@ def main():
 
     output = {
         "classification_noisy_ocr": clf_results,
+        "raw_classification_no_fe": raw_clf_results,
         "regression": reg_results,
         "actual_vs_predicted_noisy": actual_vs_pred,
         "ocr_noise_sweep": noise_sweep,
@@ -274,6 +301,9 @@ def main():
     print("\n--- Classification (Noisy OCR) ---")
     for k, v in clf_results.items():
         print(f"{k:22s} | Acc: {v['accuracy']:.4f} | Macro-F1: {v['macro_f1']:.4f}")
+    print("\n--- Raw-Feature Classification (No Feature Engineering) ---")
+    for k, v in raw_clf_results.items():
+        print(f"{k:30s} | Acc: {v['accuracy']:.4f} | Macro-F1: {v['macro_f1']:.4f} | Active: {v['active_raw_features']}/{v['total_raw_features']}")
     print("\n--- Data Leakage Comparison ---")
     print("Leak-Free RF:", leakage["leak_free"]["classification_rf"]["accuracy"], "Macro-F1:", leakage["leak_free"]["classification_rf"]["macro_f1"])
     print("Leaky RF:    ", leakage["leaky"]["classification_rf"]["accuracy"], "Macro-F1:", leakage["leaky"]["classification_rf"]["macro_f1"])

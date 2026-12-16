@@ -97,6 +97,60 @@
       ]
     }
   },
+  "raw_classification_no_fe": {
+    "Lasso Logistic (Raw Only)": {
+      "accuracy": 0.9357,
+      "precision": 0.9364,
+      "recall": 0.9357,
+      "macro_f1": 0.9302,
+      "weighted_f1": 0.9358,
+      "confusion_matrix": [
+        [
+          287,
+          6,
+          4
+        ],
+        [
+          4,
+          178,
+          19
+        ],
+        [
+          3,
+          9,
+          190
+        ]
+      ],
+      "active_raw_features": 12,
+      "total_raw_features": 12
+    },
+    "ElasticNet Logistic (Raw Only)": {
+      "accuracy": 0.9257,
+      "precision": 0.9265,
+      "recall": 0.9257,
+      "macro_f1": 0.9204,
+      "weighted_f1": 0.9259,
+      "confusion_matrix": [
+        [
+          282,
+          10,
+          5
+        ],
+        [
+          5,
+          178,
+          18
+        ],
+        [
+          3,
+          11,
+          188
+        ]
+      ],
+      "active_raw_features": 12,
+      "total_raw_features": 12
+    }
+  },
   "regression": {
     "OLS Linear": {
       "clean": {

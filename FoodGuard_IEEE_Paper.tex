@@ -130,6 +130,13 @@ To mitigate multicollinearity among raw nutrients and engineered indices (`addit
 \end{equation}
 where $\rho = 0$ yields Ridge, $\rho = 1$ yields Lasso, and $0 < \rho < 1$ yields Elastic Net.
 
+\subsection{Regularized Classification Without Feature Engineering}
+Beyond regression, $L_1$ (Lasso) and $L_1 + L_2$ (Elastic Net) penalties can be applied directly to multinomial logistic regression (`solver=saga`) on raw input features \emph{without} manual feature engineering:
+\begin{equation}
+\min_{W} -\frac{1}{n}\sum_{i=1}^{n}\log P(y_i \mid x_i^{\text{raw}}; W) + C^{-1}\left(\rho \|W\|_1 + \frac{1-\rho}{2}\|W\|_F^2\right)
+\end{equation}
+Because the $L_1$ penalty performs embedded feature selection during optimization, it suppresses noisy or uninformative raw measurements directly, while the $L_2$ component in Elastic Net stabilizes correlated raw nutrient groups (e.g., saturated and trans fats, or additive and preservative counts). This eliminates the dependency on hand-crafted interaction terms such as \texttt{additive\_density} or \texttt{bad\_fat\_index}.
+
 \subsection{Classification and Transformer Models}
 For structured tabular classification, we benchmark Logistic Regression, Decision Tree (`max_depth=6`), Random Forest (`n_estimators=120`, `max_depth=8`), and Gradient Boosting (`n_estimators=100`, `learning_rate=0.1`). For text-based classification, product name, category, ingredient list, and nutritional summaries are serialized into natural-language sequences and fine-tuned for $3$ epochs (`batch_size=16`, `lr=2e-5`, `max_length=256`) on an NVIDIA T4 GPU using `answerdotai/ModernBERT-base` and `microsoft/deberta-v3-base`.
 
@@ -157,7 +164,7 @@ Elastic Net & 0.9681 & \textbf{0.8807} & \textbf{12.2830} & \textbf{7.5928} & 12
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/fig2_regression_comparison.png}
-    \caption{Regression model performance comparison across MAE, RMSE, and $R^2$ for OLS, Ridge, Lasso, and Elastic Net under simulated OCR noise.}
+    \caption{Horizontal lollipop comparison of regression performance across MAE, RMSE, and $R^2$ for OLS, Ridge, Lasso, and Elastic Net under simulated OCR noise.}
     \label{fig:regression_comparison}
 \end{figure}
 
@@ -168,8 +175,8 @@ Elastic Net & 0.9681 & \textbf{0.8807} & \textbf{12.2830} & \textbf{7.5928} & 12
     \label{fig:actual_vs_predicted}
 \end{figure}
 
-\subsection{Classification Performance and Confusion Matrices}
-Table~\ref{tab:classification_results} summarizes three-class risk prediction performance. Among tabular models under noisy OCR, Random Forest achieves the highest accuracy ($96.29\%$) and Macro-F1 ($0.9592$), outperforming Logistic Regression ($92.57\%$), Decision Tree ($92.43\%$), and Gradient Boosting ($92.29\%$). Fig.~\ref{fig:confusion_matrices} and Fig.~\ref{fig:classification_comparison} show class-wise confusion matrices and aggregate metric comparisons.
+\subsection{Classification Performance and Normalized Confusion Matrices}
+Table~\ref{tab:classification_results} summarizes three-class risk prediction performance. Notably, even \emph{without} manual feature engineering, $L_1$-regularized Lasso Logistic Regression on the $12$ raw features achieves $93.57\%$ accuracy ($0.9302$ Macro-F1), outperforming standard Logistic Regression trained with engineered features ($92.57\%$ accuracy, $0.9201$ Macro-F1), while Elastic Net Logistic Regression achieves $92.57\%$ accuracy ($0.9204$ Macro-F1). Among tabular models under noisy OCR, Random Forest achieves $96.29\%$ accuracy ($0.9592$ Macro-F1). Overall, transformer models on serialized text perform best, with ModernBERT reaching $97.43\%$ accuracy and DeBERTa-v3 reaching $96.43\%$. Fig.~\ref{fig:confusion_matrices} presents side-by-side row-normalized confusion matrices for only these two top-performing models (ModernBERT and DeBERTa-v3), and Fig.~\ref{fig:classification_comparison} compares all models via multi-panel horizontal lollipop plots.
 
 \begin{table}[htbp]
 \centering
@@ -179,10 +186,12 @@ Table~\ref{tab:classification_results} summarizes three-class risk prediction pe
 \toprule
 \textbf{Model} & \textbf{Modality} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Macro-F1} \\
 \midrule
-Logistic Regression & Tabular (Noisy) & 0.9257 & 0.9263 & 0.9201 \\
-Decision Tree & Tabular (Noisy) & 0.9243 & -- & 0.9169 \\
-Random Forest & Tabular (Noisy) & \textbf{0.9629} & -- & \textbf{0.9592} \\
-Gradient Boosting & Tabular (Noisy) & 0.9229 & -- & 0.9152 \\
+Lasso Logistic (Raw Only) & 12 Raw Features & 0.9357 & -- & 0.9302 \\
+ElasticNet Logistic (Raw Only) & 12 Raw Features & 0.9257 & -- & 0.9204 \\
+Logistic Regression & 15 Engineered & 0.9257 & 0.9263 & 0.9201 \\
+Decision Tree & 15 Engineered & 0.9243 & -- & 0.9169 \\
+Random Forest & 15 Engineered & \textbf{0.9629} & -- & \textbf{0.9592} \\
+Gradient Boosting & 15 Engineered & 0.9229 & -- & 0.9152 \\
 \midrule
 ModernBERT-base & Text (T4 GPU) & \textbf{0.9743} & \textbf{0.9749} & -- \\
 DeBERTa-v3-base & Text (T4 GPU) & 0.9643 & 0.9682 & -- \\
@@ -193,14 +202,14 @@ DeBERTa-v3-base & Text (T4 GPU) & 0.9643 & 0.9682 & -- \\
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/fig4_confusion_matrices.png}
-    \caption{Three-class risk classification confusion matrices (Low, Moderate, High Risk) across Logistic Regression, Decision Tree, Random Forest, and Gradient Boosting.}
+    \caption{Side-by-side row-normalized confusion matrices for the two best-performing classification models, ModernBERT and DeBERTa-v3, across Low, Moderate, and High Risk categories.}
     \label{fig:confusion_matrices}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/fig5_classification_comparison.png}
-    \caption{Tabular classification model comparison across Accuracy, Weighted Precision, Weighted Recall, and Macro-F1 under OCR noise.}
+    \caption{Horizontal lollipop comparison of classification models (including raw-feature Lasso/Elastic Net, engineered tabular models, and transformers) across Accuracy, Weighted Precision, Weighted Recall, and Macro-F1.}
     \label{fig:classification_comparison}
 \end{figure}
 
@@ -220,7 +229,7 @@ As shown in Fig.~\ref{fig:modernbert_vs_deberta} and Table~\ref{tab:classificati
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/fig7_modernbert_vs_deberta.png}
-    \caption{Performance comparison between fine-tuned ModernBERT and DeBERTa-v3 transformers on serialized ingredient and nutritional text.}
+    \caption{Connected dumbbell comparison between fine-tuned ModernBERT and DeBERTa-v3 across overall Accuracy, Macro-F1, Macro ROC-AUC, and per-class F1 scores.}
     \label{fig:modernbert_vs_deberta}
 \end{figure}
 
@@ -237,7 +246,7 @@ Sweeping OCR nutrient noise from $0\%$ to $40\%$ (Fig.~\ref{fig:ocr_noise_robust
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\linewidth]{figures/fig9_data_leakage_comparison.png}
-    \caption{Comparison between a strictly leak-free preprocessing pipeline and a leaky pipeline, highlighting artificial metric inflation caused by train-test leakage.}
+    \caption{Connected dumbbell comparison between a strictly leak-free preprocessing pipeline and a leaky pipeline, highlighting artificial metric inflation caused by train-test leakage.}
     \label{fig:data_leakage}
 \end{figure}
 

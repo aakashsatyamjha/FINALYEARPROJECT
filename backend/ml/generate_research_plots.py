@@ -1,8 +1,10 @@
 """
 Research Figure Generator (300 DPI, Publication-Ready)
-Strictly follows paper formatting rules:
+Strictly follows mentor/IEEE formatting rules:
 - NO figure title or description text at the top of any figure.
-- Generates Figures 2-9 from real code outputs (research_metrics.json & transformer_comparison_metrics.json).
+- Avoids repetitive bar plots: uses horizontal lollipop/dot-stem plots,
+  side-by-side normalized confusion matrices (ModernBERT & DeBERTa-v3 only),
+  connected dumbbell plots, and multi-line robustness curves.
 
 Requirements:
     pip install matplotlib seaborn shap numpy pandas scikit-learn
@@ -24,30 +26,41 @@ except ImportError as exc:
     sys.exit(1)
 
 sys.path.insert(0, os.path.dirname(__file__))
-from train_models import CLASS_NAMES, FEATURE_COLS, TARGET_COL, add_engineered_features
+from train_models import FEATURE_COLS, TARGET_COL, add_engineered_features
 
-sns.set_theme(style="whitegrid", context="paper", font_scale=1.15)
+sns.set_theme(style="whitegrid", context="paper", font_scale=1.12)
 FIG_DIR = os.path.join(os.path.dirname(__file__), "figures")
 
 
+def _horizontal_lollipop_panel(ax, labels, values, xlabel, color, xlim=None):
+    """Draw a clean horizontal lollipop (stem + dot) plot on a single axis."""
+    y_pos = np.arange(len(labels))
+    x_start = xlim[0] if xlim else 0.0
+    ax.hlines(y=y_pos, xmin=x_start, xmax=values, color=color, alpha=0.65, linewidth=2.2)
+    ax.scatter(values, y_pos, color=color, s=70, zorder=3, edgecolors="black", linewidth=0.6)
+    for y, v in zip(y_pos, values):
+        ax.text(v, y + 0.18, f"{v:.4f}", va="bottom", ha="center", fontsize=8.5)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.set_xlabel(xlabel)
+    if xlim:
+        ax.set_xlim(xlim)
+    ax.grid(axis="x", linestyle="--", alpha=0.5)
+
+
 def plot_regression_comparison(metrics: dict):
-    """Fig 2: Regression Model Performance Comparison (MAE, RMSE, R^2) - No top title."""
+    """Fig 2: Regression Comparison via Horizontal Lollipop Plots (MAE, RMSE, R^2) - No top title."""
     reg = metrics["regression"]
     models = list(reg.keys())
     mae = [reg[m]["noisy_ocr"]["mae"] for m in models]
     rmse = [reg[m]["noisy_ocr"]["rmse"] for m in models]
     r2 = [reg[m]["noisy_ocr"]["r2"] for m in models]
 
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
-    palette = sns.color_palette("viridis", len(models))
-
-    for ax, vals, ylabel in zip(axes, [mae, rmse, r2], ["MAE (Lower is Better)", "RMSE (Lower is Better)", "R² Score (Higher is Better)"]):
-        bars = ax.bar(range(len(models)), vals, color=palette, edgecolor="black", linewidth=0.7)
-        ax.set_xticks(range(len(models)))
-        ax.set_xticklabels(models, rotation=20, ha="right")
-        ax.set_ylabel(ylabel)
-        for bar, v in zip(bars, vals):
-            ax.text(bar.get_x() + bar.get_width() / 2, v, f"{v:.3f}", ha="center", va="bottom", fontsize=9)
+    fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.8), sharey=True)
+    _horizontal_lollipop_panel(axes[0], models, mae, "MAE (Lower is Better)", "#1f77b4", xlim=(7.4, 7.75))
+    _horizontal_lollipop_panel(axes[1], models, rmse, "RMSE (Lower is Better)", "#d95f02", xlim=(12.2, 12.4))
+    _horizontal_lollipop_panel(axes[2], models, r2, "R² Score (Higher is Better)", "#2ca02c", xlim=(0.878, 0.883))
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig2_regression_comparison.png"), dpi=300, bbox_inches="tight")
@@ -82,27 +95,39 @@ def plot_actual_vs_predicted(metrics: dict):
     plt.close(fig)
 
 
-def plot_confusion_matrices(metrics: dict):
-    """Fig 4: Classification Confusion Matrices (4 Tabular Models) - No top title."""
-    clf = metrics["classification_noisy_ocr"]
-    models = list(clf.keys())
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 8.5))
-    short_labels = ["Low", "Moderate", "High"]
+def plot_confusion_matrices():
+    """Fig 4: Side-by-Side Normalized Confusion Matrices for ModernBERT & DeBERTa-v3 Only - No top title."""
+    t_path = os.path.join(os.path.dirname(__file__), "models", "transformer_comparison_metrics.json")
+    if not os.path.exists(t_path):
+        print("[Skip Fig 4] transformer_comparison_metrics.json not found. Run transformer training or place JSON in models/.")
+        return
 
-    for ax, name in zip(axes.flat, models):
-        cm = np.asarray(clf[name]["confusion_matrix"])
+    with open(t_path, "r", encoding="utf-8") as f:
+        t_data = json.load(f)["models"]
+
+    models = [m for m in ["ModernBERT", "DeBERTa-v3"] if m in t_data]
+    fig, axes = plt.subplots(1, len(models), figsize=(10.5, 4.4))
+    if len(models) == 1:
+        axes = [axes]
+    short_labels = ["Low Risk", "Moderate Risk", "High Risk"]
+
+    for ax, name in zip(axes, models):
+        cm = np.asarray(t_data[name]["confusion_matrix"], dtype=float)
+        cm_norm = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1.0)
         sns.heatmap(
-            cm,
+            cm_norm,
             annot=True,
-            fmt="d",
+            fmt=".2f",
             cmap="Blues",
-            cbar=False,
+            vmin=0.0,
+            vmax=1.0,
+            cbar=True,
             xticklabels=short_labels,
             yticklabels=short_labels,
             ax=ax,
         )
-        ax.set_xlabel(f"Predicted ({name})")
-        ax.set_ylabel("Actual")
+        ax.set_xlabel(f"Predicted Label ({name})")
+        ax.set_ylabel("True Label")
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig4_confusion_matrices.png"), dpi=300, bbox_inches="tight")
@@ -110,25 +135,36 @@ def plot_confusion_matrices(metrics: dict):
 
 
 def plot_classification_comparison(metrics: dict):
-    """Fig 5: Classification Performance (Accuracy, Precision, Recall, Macro-F1) - No top title."""
-    clf = metrics["classification_noisy_ocr"]
-    rows = []
-    for model_name, vals in clf.items():
-        for metric_key, label in [
-            ("accuracy", "Accuracy"),
-            ("precision", "Precision"),
-            ("recall", "Recall"),
-            ("macro_f1", "Macro-F1"),
-        ]:
-            rows.append({"Model": model_name, "Metric": label, "Score": vals[metric_key]})
-    df_plot = pd.DataFrame(rows)
+    """Fig 5: Classification Comparison via 4-Panel Horizontal Lollipop Plots - No top title."""
+    combined = {}
+    for k, v in metrics.get("raw_classification_no_fe", {}).items():
+        combined[k] = v
+    for k, v in metrics["classification_noisy_ocr"].items():
+        combined[k] = v
 
-    fig, ax = plt.subplots(figsize=(10.5, 4.8))
-    sns.barplot(data=df_plot, x="Model", y="Score", hue="Metric", palette="Set2", edgecolor="black", linewidth=0.6, ax=ax)
-    ax.set_ylim(0.5, 1.02)
-    ax.set_xlabel("")
-    ax.set_ylabel("Score")
-    ax.legend(loc="lower right", ncol=4, frameon=True)
+    t_path = os.path.join(os.path.dirname(__file__), "models", "transformer_comparison_metrics.json")
+    if os.path.exists(t_path):
+        with open(t_path, "r", encoding="utf-8") as f:
+            t_data = json.load(f)["models"]
+        for name, vals in t_data.items():
+            combined[name] = {
+                "accuracy": vals["accuracy"],
+                "precision": vals["precision"],
+                "recall": vals["recall"],
+                "macro_f1": vals["classification_report"]["macro avg"]["f1-score"],
+            }
+
+    labels = list(combined.keys())
+    acc = [combined[m]["accuracy"] for m in labels]
+    prec = [combined[m]["precision"] for m in labels]
+    rec = [combined[m]["recall"] for m in labels]
+    mf1 = [combined[m]["macro_f1"] for m in labels]
+
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4.6), sharey=True)
+    _horizontal_lollipop_panel(axes[0], labels, acc, "Accuracy", "#1f77b4", xlim=(0.82, 1.01))
+    _horizontal_lollipop_panel(axes[1], labels, prec, "Weighted Precision", "#ff7f0e", xlim=(0.82, 1.01))
+    _horizontal_lollipop_panel(axes[2], labels, rec, "Weighted Recall", "#2ca02c", xlim=(0.82, 1.01))
+    _horizontal_lollipop_panel(axes[3], labels, mf1, "Macro-F1", "#9467bd", xlim=(0.82, 1.01))
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig5_classification_comparison.png"), dpi=300, bbox_inches="tight")
@@ -157,7 +193,6 @@ def plot_shap_summary():
 
     explainer = shap.TreeExplainer(rf)
     shap_values = explainer.shap_values(X_test.iloc[:250])
-    # Handle 3D array (samples, features, classes) or list of arrays for multiclass
     if isinstance(shap_values, list):
         vals = shap_values[2] if len(shap_values) > 2 else shap_values[0]
     elif shap_values.ndim == 3:
@@ -173,7 +208,7 @@ def plot_shap_summary():
 
 
 def plot_transformer_comparison():
-    """Fig 7: ModernBERT vs. DeBERTa-v3 Performance Comparison - No top title."""
+    """Fig 7: ModernBERT vs. DeBERTa-v3 Connected Dumbbell Comparison - No top title."""
     t_path = os.path.join(os.path.dirname(__file__), "models", "transformer_comparison_metrics.json")
     if not os.path.exists(t_path):
         print("[Skip Fig 7] transformer_comparison_metrics.json not found. Run transformer training on Colab GPU first.")
@@ -182,25 +217,53 @@ def plot_transformer_comparison():
     with open(t_path, "r", encoding="utf-8") as f:
         t_data = json.load(f)["models"]
 
-    rows = []
-    for name, vals in t_data.items():
-        macro_f1 = vals["classification_report"]["macro avg"]["f1-score"]
-        for label, score in [
-            ("Accuracy", vals["accuracy"]),
-            ("Precision", vals["precision"]),
-            ("Recall", vals["recall"]),
-            ("Macro-F1", macro_f1),
-            ("ROC-AUC", vals["roc_auc"]),
-        ]:
-            rows.append({"Model": name, "Metric": label, "Score": score})
+    if "ModernBERT" not in t_data or "DeBERTa-v3" not in t_data:
+        return
 
-    df_t = pd.DataFrame(rows)
-    fig, ax = plt.subplots(figsize=(8.5, 4.5))
-    sns.barplot(data=df_t, x="Metric", y="Score", hue="Model", palette="coolwarm", edgecolor="black", linewidth=0.6, ax=ax)
-    ax.set_ylim(0.5, 1.02)
-    ax.set_xlabel("")
-    ax.set_ylabel("Score")
-    ax.legend(loc="lower right", frameon=True)
+    mb = t_data["ModernBERT"]
+    db = t_data["DeBERTa-v3"]
+    metric_labels = [
+        "Accuracy",
+        "Weighted Precision",
+        "Macro-F1",
+        "Macro ROC-AUC",
+        "Low Risk F1",
+        "Moderate Risk F1",
+        "High Risk F1",
+    ]
+    mb_vals = [
+        mb["accuracy"],
+        mb["precision"],
+        mb["classification_report"]["macro avg"]["f1-score"],
+        mb["roc_auc"],
+        mb["classification_report"]["Low Risk"]["f1-score"],
+        mb["classification_report"]["Moderate Risk"]["f1-score"],
+        mb["classification_report"]["High Risk"]["f1-score"],
+    ]
+    db_vals = [
+        db["accuracy"],
+        db["precision"],
+        db["classification_report"]["macro avg"]["f1-score"],
+        db["roc_auc"],
+        db["classification_report"]["Low Risk"]["f1-score"],
+        db["classification_report"]["Moderate Risk"]["f1-score"],
+        db["classification_report"]["High Risk"]["f1-score"],
+    ]
+
+    y_pos = np.arange(len(metric_labels))
+    fig, ax = plt.subplots(figsize=(9.5, 4.6))
+    for y, v1, v2 in zip(y_pos, mb_vals, db_vals):
+        ax.plot([v1, v2], [y, y], color="gray", linewidth=2.0, alpha=0.6, zorder=1)
+    ax.scatter(mb_vals, y_pos, color="#1f77b4", s=85, label="ModernBERT-base", zorder=3, edgecolors="black")
+    ax.scatter(db_vals, y_pos, color="#d95f02", s=85, marker="D", label="DeBERTa-v3-base", zorder=3, edgecolors="black")
+
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(metric_labels)
+    ax.invert_yaxis()
+    ax.set_xlim(0.90, 1.005)
+    ax.set_xlabel("Score")
+    ax.legend(loc="lower left", frameon=True)
+    ax.grid(axis="x", linestyle="--", alpha=0.5)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig7_modernbert_vs_deberta.png"), dpi=300, bbox_inches="tight")
@@ -230,30 +293,42 @@ def plot_ocr_noise_robustness(metrics: dict):
 
 
 def plot_data_leakage_comparison(metrics: dict):
-    """Fig 9: Data Leakage Comparison (Leaky vs. Leak-Free) - No top title."""
+    """Fig 9: Data Leakage Comparison via Connected Dumbbell Plot - No top title."""
     leak = metrics["data_leakage"]
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 
-    cls_df = pd.DataFrame([
-        {"Pipeline": "Leak-Free", "Metric": "Accuracy", "Score": leak["leak_free"]["classification_rf"]["accuracy"]},
-        {"Pipeline": "Leaky", "Metric": "Accuracy", "Score": leak["leaky"]["classification_rf"]["accuracy"]},
-        {"Pipeline": "Leak-Free", "Metric": "Macro-F1", "Score": leak["leak_free"]["classification_rf"]["macro_f1"]},
-        {"Pipeline": "Leaky", "Metric": "Macro-F1", "Score": leak["leaky"]["classification_rf"]["macro_f1"]},
-    ])
-    sns.barplot(data=cls_df, x="Metric", y="Score", hue="Pipeline", palette=["#2b8cbe", "#e34a33"], edgecolor="black", ax=axes[0])
-    axes[0].set_ylim(0.7, 1.02)
-    axes[0].set_ylabel("Random Forest Score")
-    axes[0].set_xlabel("")
+    # Panel 1: Classification (Accuracy, Macro-F1)
+    cls_labels = ["RF Accuracy", "RF Macro-F1"]
+    lf_cls = [leak["leak_free"]["classification_rf"]["accuracy"], leak["leak_free"]["classification_rf"]["macro_f1"]]
+    lk_cls = [leak["leaky"]["classification_rf"]["accuracy"], leak["leaky"]["classification_rf"]["macro_f1"]]
+    y_cls = np.arange(len(cls_labels))
+    for y, v1, v2 in zip(y_cls, lf_cls, lk_cls):
+        axes[0].plot([v1, v2], [y, y], color="gray", linewidth=2.2, alpha=0.7)
+        axes[0].text((v1 + v2) / 2, y - 0.14, f"+{(v2 - v1) * 100:.2f}%", ha="center", fontsize=8.5, color="#b2182b")
+    axes[0].scatter(lf_cls, y_cls, color="#2b8cbe", s=90, label="Leak-Free (Valid)", zorder=3, edgecolors="black")
+    axes[0].scatter(lk_cls, y_cls, color="#e34a33", s=90, marker="s", label="Leaky (Biased)", zorder=3, edgecolors="black")
+    axes[0].set_yticks(y_cls)
+    axes[0].set_yticklabels(cls_labels)
+    axes[0].set_ylim(-0.6, 1.6)
+    axes[0].set_xlim(0.94, 0.99)
+    axes[0].set_xlabel("Classification Score")
+    axes[0].legend(loc="lower right", frameon=True)
 
-    reg_df = pd.DataFrame([
-        {"Pipeline": "Leak-Free", "Metric": "RMSE", "Value": leak["leak_free"]["regression_elastic_net"]["rmse"]},
-        {"Pipeline": "Leaky", "Metric": "RMSE", "Value": leak["leaky"]["regression_elastic_net"]["rmse"]},
-        {"Pipeline": "Leak-Free", "Metric": "MAE", "Value": leak["leak_free"]["regression_elastic_net"]["mae"]},
-        {"Pipeline": "Leaky", "Metric": "MAE", "Value": leak["leaky"]["regression_elastic_net"]["mae"]},
-    ])
-    sns.barplot(data=reg_df, x="Metric", y="Value", hue="Pipeline", palette=["#2b8cbe", "#e34a33"], edgecolor="black", ax=axes[1])
-    axes[1].set_ylabel("Elastic Net Error (Lower = Optimistically Biased)")
-    axes[1].set_xlabel("")
+    # Panel 2: Regression (Elastic Net RMSE, MAE)
+    reg_labels = ["Elastic Net RMSE", "Elastic Net MAE"]
+    lf_reg = [leak["leak_free"]["regression_elastic_net"]["rmse"], leak["leak_free"]["regression_elastic_net"]["mae"]]
+    lk_reg = [leak["leaky"]["regression_elastic_net"]["rmse"], leak["leaky"]["regression_elastic_net"]["mae"]]
+    y_reg = np.arange(len(reg_labels))
+    for y, v1, v2 in zip(y_reg, lf_reg, lk_reg):
+        axes[1].plot([v2, v1], [y, y], color="gray", linewidth=2.2, alpha=0.7)
+        axes[1].text((v1 + v2) / 2, y - 0.14, f"-{v1 - v2:.3f}", ha="center", fontsize=8.5, color="#b2182b")
+    axes[1].scatter(lf_reg, y_reg, color="#2b8cbe", s=90, label="Leak-Free (Valid)", zorder=3, edgecolors="black")
+    axes[1].scatter(lk_reg, y_reg, color="#e34a33", s=90, marker="s", label="Leaky (Biased)", zorder=3, edgecolors="black")
+    axes[1].set_yticks(y_reg)
+    axes[1].set_yticklabels(reg_labels)
+    axes[1].set_ylim(-0.6, 1.6)
+    axes[1].set_xlabel("Regression Error (Lower = Optimistically Biased)")
+    axes[1].legend(loc="lower right", frameon=True)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig9_data_leakage_comparison.png"), dpi=300, bbox_inches="tight")
@@ -271,7 +346,7 @@ def main():
 
     plot_regression_comparison(metrics)
     plot_actual_vs_predicted(metrics)
-    plot_confusion_matrices(metrics)
+    plot_confusion_matrices()
     plot_classification_comparison(metrics)
     plot_shap_summary()
     plot_transformer_comparison()
